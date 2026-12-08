@@ -1,5 +1,8 @@
+import 'package:animego/core/model/BasicAnime.dart';
 import 'package:animego/core/source/girigiri/GirigiriParser.dart';
+import 'package:animego/core/source/girigiri/GirigiriSource.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 const _search = '''
 {"code":1,"info":{"rows":[
@@ -19,6 +22,8 @@ const _detail = '''
 ''';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   group('GirigiriParser.parseList', () {
     test('maps rows to cards and makes a relative cover absolute', () {
       final cards = GirigiriParser.parseList(_search);
@@ -104,6 +109,56 @@ void main() {
 
     test('empty play url yields no episodes', () {
       expect(GirigiriParser.parsePlayUrl(''), isEmpty);
+    });
+  });
+
+  group('GirigiriSource.episode', () {
+    // The chip row renders from the server list. An empty one left the
+    // episode unplayable, so this has to hand back a real server.
+    test('offers the direct link as a non embed server', () async {
+      SharedPreferences.setMockInitialValues({});
+      final source = GirigiriSource();
+
+      final info = await source.episode(
+        BasicAnime('01', 'https://a.com/01.mp4'),
+      );
+
+      expect(info, isNotNull);
+      expect(info!.servers, hasLength(1));
+      expect(info.servers.single.link, 'https://a.com/01.mp4');
+      // Not an embed page, so a native player can open it as-is.
+      expect(info.servers.single.isEmbed, isFalse);
+    });
+
+    test('no link means no episode', () async {
+      SharedPreferences.setMockInitialValues({});
+      final source = GirigiriSource();
+
+      expect(await source.episode(BasicAnime('01', null)), isNull);
+    });
+
+    // The app bar title reads currentEpisode. Leaving it null showed "??".
+    test('carries the parsed label as currentEpisode', () async {
+      SharedPreferences.setMockInitialValues({});
+      final source = GirigiriSource();
+
+      final info = await source.episode(
+        BasicAnime('07', 'https://a.com/Anime/07.mp4'),
+      );
+
+      expect(info!.currentEpisode, '07');
+    });
+
+    test('falls back to the filename when no label came through', () async {
+      SharedPreferences.setMockInitialValues({});
+      final source = GirigiriSource();
+
+      // History and some callers pass a bare link with no name.
+      final info = await source.episode(
+        BasicAnime(null, 'https://a.com/Anime/Kimetsu 12.mp4'),
+      );
+
+      expect(info!.currentEpisode, '12');
     });
   });
 }

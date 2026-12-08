@@ -5,6 +5,7 @@ import 'package:animego/core/model/BasicAnime.dart';
 import 'package:animego/core/model/EpisodeSection.dart';
 import 'package:animego/core/model/EpisodelInfo.dart';
 import 'package:animego/core/model/OneEpisodeInfo.dart';
+import 'package:animego/core/model/VideoServer.dart';
 import 'package:animego/core/source/AnimeSource.dart';
 import 'package:animego/core/source/girigiri/GirigiriParser.dart';
 
@@ -109,15 +110,40 @@ class GirigiriSource extends AnimeSource {
     final link = episode.link;
     if (link == null) return null;
 
-    // The link is already the video file. There is one server and it is not
-    // an embed page, so the player can open it directly. The episode label
-    // arrives on the row from [episodes], so there is nothing to resolve.
+    // The link is already the video file, so it is offered as a single server
+    // that is not an embed page. Returning no servers here left the episode
+    // unplayable: the chip row renders from this list and would be empty.
+    //
+    // currentEpisode drives the "Episode 01" app bar title. There is no number
+    // in the url to read, so it comes from the label the parser put on the row
+    // (the `01` in `01$<url>`). Leaving it null made the title read "Episode ??".
     return OneEpisodeInfo.create(
       name: episode.name,
       link: link,
+      currentEpisode: _labelOf(episode),
       currentEpisodeLink: link,
-      servers: [],
+      servers: [
+        VideoServer.create(
+          title: 'giriGiri',
+          link: link,
+          isEmbed: false,
+        ),
+      ],
     );
+  }
+
+  /// The episode number for the app bar. [episode] carries it as its name,
+  /// since that is what `parsePlayUrl` split out of `01$<url>`. When a caller
+  /// only has a link, fall back to the digits in the filename so the title
+  /// still says something useful instead of "??".
+  String? _labelOf(BasicAnime episode) {
+    final name = episode.name?.trim();
+    if (name != null && name.isNotEmpty) return name;
+
+    final file = Uri.tryParse(episode.link ?? '')?.pathSegments.lastOrNull;
+    if (file == null) return null;
+    final digits = RegExp(r'\d+').firstMatch(file)?.group(0);
+    return digits;
   }
 
   @override
