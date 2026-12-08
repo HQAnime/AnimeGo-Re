@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:animego/core/Util.dart';
 import 'package:animego/core/model/VideoServer.dart';
 import 'package:animego/core/web/WebViewScripts.dart';
+import 'package:animego/ui/widget/NativePlayer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -23,6 +24,13 @@ class WatchAnimePage extends StatefulWidget {
 class _WatchAnimePageState extends State<WatchAnimePage> {
   bool _isLoading = true;
   late final _controller = WebViewController();
+
+  /// Whether this link is played natively instead of through a WebView.
+  ///
+  /// A direct video file has no embed page to load, so there is nothing for
+  /// the WebView to do but wrap it in Chromium. iOS stays on the WebView: the
+  /// media_kit ios lib is not wired up here.
+  late final bool _useNative = !widget.video.isEmbed && !Util.isIOS();
 
   void _setupWebViewController() {
     final isEmbed = widget.video.isEmbed;
@@ -91,8 +99,12 @@ class _WatchAnimePageState extends State<WatchAnimePage> {
 
   @override
   void initState() {
-    // TODO: maybe toggle the native here???
     super.initState();
+
+    // The native player sets its own orientation and system UI, so only the
+    // WebView path needs it here.
+    if (_useNative) return;
+
     // Fullscreen mode
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: []);
     // Landscape only
@@ -106,6 +118,11 @@ class _WatchAnimePageState extends State<WatchAnimePage> {
 
   @override
   void dispose() {
+    if (_useNative) {
+      super.dispose();
+      return;
+    }
+
     // Reset UI overlay
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual,
         overlays: SystemUiOverlay.values);
@@ -125,6 +142,16 @@ class _WatchAnimePageState extends State<WatchAnimePage> {
 
   @override
   Widget build(BuildContext context) {
+    if (_useNative) {
+      return NativePlayer(
+        url: widget.video.link ?? '',
+        episodeLink: widget.video.episodeLink,
+        episodeName: widget.video.episodeName,
+        animeLink: widget.video.animeLink,
+        animeName: widget.video.animeName,
+      );
+    }
+
     return Scaffold(
       appBar: Util.isIOS()
           ? AppBar(

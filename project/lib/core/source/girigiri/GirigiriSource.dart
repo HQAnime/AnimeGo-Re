@@ -127,6 +127,9 @@ class GirigiriSource extends AnimeSource {
           title: 'giriGiri',
           link: link,
           isEmbed: false,
+          // Lets the native player resume and save against this episode.
+          episodeLink: link,
+          episodeName: _labelOf(episode),
         ),
       ],
     );

@@ -6,6 +6,22 @@ class VideoServer {
   /// (as opposed to a link that still needs to find the video).
   bool isEmbed;
 
+  /// Which episode this server belongs to, so a native player can resume and
+  /// save progress against it. A source fills these in when it knows them;
+  /// without them playback works but nothing is recorded.
+  String? episodeLink;
+  String? episodeName;
+  String? animeLink;
+  String? animeName;
+
   /// The only way to build a server; sources pass the resolved link.
-  VideoServer.create({this.title, this.link, this.isEmbed = false});
+  VideoServer.create({
+    this.title,
+    this.link,
+    this.isEmbed = false,
+    this.episodeLink,
+    this.episodeName,
+    this.animeLink,
+    this.animeName,
+  });
 }
