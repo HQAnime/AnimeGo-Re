@@ -12,7 +12,6 @@ import 'package:animego/ui/page/WatchAnimePage.dart';
 import 'package:animego/ui/widget/LoadingSwitcher.dart';
 import 'package:animego/ui/widget/SearchAnimeButton.dart';
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher_string.dart';
 
 /// EpisodePage class
 class EpisodePage extends StatefulWidget {
@@ -204,53 +203,55 @@ class _EpisodePageState extends State<EpisodePage>
         child: Tooltip(
           message: 'Watch on ${e.title} server',
           child: ActionChip(
-            onPressed: () {
-              if (Util.isMobile()) {
-                if (Util.isAndroid()) {
-                  // Show a dialog to ask whether users want to watch in app or not
-                  showDialog(
-                    context: context,
-                    builder: (c) => AlertDialog(
-                      title: Text(
-                        'Video playback',
-                        textAlign: TextAlign.center,
-                      ),
-                      content: Wrap(
-                        alignment: WrapAlignment.spaceAround,
-                        spacing: 2,
-                        children: [
-                          ElevatedButton(
-                            onPressed: () => openInAppPlayer(e),
-                            child: Text('Use built-in player'),
-                          ),
-                          ElevatedButton(
-                            onPressed: () => openWithOtherApps(e),
-                            child: Text('Use other apps'),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.only(top: 16.0),
-                            child: Text(
-                              'The built-in player has been improved to blocks all pop-ups & ads while other apps might have more advanced features',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(fontSize: 12),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                } else {
-                  openInAppPlayer(e);
-                }
-              } else {
-                if (e.link != null) launchUrlString(e.link!);
-              }
-            },
+            onPressed: () => playServer(e),
             label: Text(e.title ?? 'Unknown'),
           ),
         ),
       );
     }).toList();
+  }
+
+  /// Send [e] to whichever player makes sense on this platform.
+  ///
+  /// Android gets the choice between the built-in player and an external app,
+  /// since it can hand the link off. Everywhere else there is no such option,
+  /// so the in-app player is the only path — desktop used to fall through to
+  /// `launchUrlString`, which opened a browser and skipped playback entirely.
+  void playServer(VideoServer e) {
+    if (!Util.isAndroid()) return openInAppPlayer(e);
+
+    // Show a dialog to ask whether users want to watch in app or not
+    showDialog(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(
+          'Video playback',
+          textAlign: TextAlign.center,
+        ),
+        content: Wrap(
+          alignment: WrapAlignment.spaceAround,
+          spacing: 2,
+          children: [
+            ElevatedButton(
+              onPressed: () => openInAppPlayer(e),
+              child: Text('Use built-in player'),
+            ),
+            ElevatedButton(
+              onPressed: () => openWithOtherApps(e),
+              child: Text('Use other apps'),
+            ),
+            Padding(
+              padding: const EdgeInsets.only(top: 16.0),
+              child: Text(
+                'The built-in player has been improved to blocks all pop-ups & ads while other apps might have more advanced features',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   /// Watch with in app player
