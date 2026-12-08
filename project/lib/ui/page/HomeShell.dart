@@ -62,6 +62,12 @@ class _HomeShellState extends State<HomeShell> {
       icon: Icons.download_outlined,
       selectedIcon: Icons.download,
     ),
+    _TabSpec(
+      id: 'girigiri',
+      label: 'giriGiri',
+      icon: Icons.auto_awesome_outlined,
+      selectedIcon: Icons.auto_awesome,
+    ),
   ];
 
   int get _index {
@@ -128,7 +134,9 @@ class _HomeShellState extends State<HomeShell> {
 
   Widget _buildTab(String id) {
     switch (id) {
+      // Both are scraped natively, so they get the grid rather than a WebView.
       case 'hianime':
+      case 'girigiri':
         return const LastestAnime();
       case 'nyaa':
         return const _NyaaTab();

@@ -37,6 +37,16 @@ void main() {
       expect(GirigiriParser.parseList('not json'), isEmpty);
       expect(GirigiriParser.parseList('{"code":0}'), isEmpty);
     });
+
+    // AnimeGrid filters the list a source hands back in place. A fixed-length
+    // list throws there and the grid spins forever instead of showing cards.
+    test('returns a growable list the grid can filter', () {
+      final cards = GirigiriParser.parseList(_search);
+
+      expect(() => cards.removeWhere((e) => e.isDUB), returnsNormally);
+      // giriGiri never marks anything as dub, so filtering keeps every card.
+      expect(cards, hasLength(2));
+    });
   });
 
   group('GirigiriParser.parseDetail', () {

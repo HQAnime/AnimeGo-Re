@@ -19,7 +19,8 @@ class GirigiriParser {
   /// `total` we ignore, since paging is done with an offset upstream.
   static List<AnimeInfo> parseList(String body) {
     final rows = _rows(body);
-    return rows.map(_toCard).toList(growable: false);
+    // Growable: AnimeGrid calls removeWhere on whatever a source returns.
+    return rows.map(_toCard).toList();
   }
 
   /// Decode a detail response. Returns null when the payload is unusable.
@@ -76,7 +77,8 @@ class GirigiriParser {
     final info = _info(body);
     final rows = info?['rows'];
     if (rows is! List) return const [];
-    return rows.whereType<Map<String, dynamic>>().toList(growable: false);
+    // Growable: the grid filters this list in place after it arrives.
+    return rows.whereType<Map<String, dynamic>>().toList();
   }
 
   static Map<String, dynamic>? _info(String body) {
