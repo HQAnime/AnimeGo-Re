@@ -4,6 +4,7 @@ import 'package:animego/core/Util.dart';
 import 'package:animego/core/model/BasicAnime.dart';
 import 'package:animego/core/model/OneEpisodeInfo.dart';
 import 'package:animego/core/model/VideoServer.dart';
+import 'package:animego/core/model/WatchEntry.dart';
 import 'package:animego/core/source/SourceManager.dart';
 import 'package:animego/ui/page/AnimeDetailPage.dart';
 import 'package:animego/ui/page/CategoryPage.dart';
@@ -187,7 +188,7 @@ class _EpisodePageState extends State<EpisodePage>
   }
 
   Widget buildWatchStatus() {
-    final watched = global.hasWatched(info);
+    final watched = global.hasWatched(info?.currentEpisodeLink);
     return Column(
       children: [
         Text(watched ? 'You have watched this episode' : 'Not yet watched'),
@@ -281,11 +282,19 @@ class _EpisodePageState extends State<EpisodePage>
     _addToHistory();
   }
 
-  /// Save this to watch history
-  void _addToHistory() => Global().addToHistory(
-        BasicAnime(
-          info?.episodeName,
-          info?.currentEpisodeLink,
-        ),
-      );
+  /// Save this episode to watch history. The position starts at zero because
+  /// the WebView player does not report one yet; the entry still groups and
+  /// remembers which episode you last opened.
+  void _addToHistory() {
+    final link = info?.currentEpisodeLink;
+    if (link == null) return;
+
+    global.saveWatchEntry(WatchEntry(
+      episodeLink: link,
+      episodeName: info?.episodeName ?? 'Unknown',
+      animeLink: info?.link,
+      animeName: info?.name,
+      done: true,
+    ));
+  }
 }

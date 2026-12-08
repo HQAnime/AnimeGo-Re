@@ -3,7 +3,7 @@ import 'dart:convert';
 import 'package:animego/core/model/BasicAnime.dart';
 import 'package:animego/core/model/FavouriteAnime.dart';
 import 'package:animego/core/model/GithubUpdate.dart';
-import 'package:animego/core/model/WatchHistory.dart';
+import 'package:animego/core/model/WatchEntry.dart';
 import 'package:animego/core/parser/UpdateParser.dart';
 import 'package:animego/ui/widget/AnimeFlatButton.dart';
 import 'package:flutter/material.dart';
@@ -36,16 +36,75 @@ class Global {
     prefs.setBool(hideDubAnime, _hideDUB ?? false);
   }
 
-  /// History list
-  WatchHistory _history = WatchHistory();
-  List<BasicAnime?> get historyList => _history.list;
-  bool hasWatched(BasicAnime? anime) => _history.contains(anime);
-  void clearAll() => prefs.setString(watchHistory, 'null');
-  void addToHistory(BasicAnime anime) {
-    print('Adding ${anime.toString()} to history');
-    _history.add(anime);
-    // Save
-    prefs.setString(watchHistory, jsonEncode(_history.toJson()));
+  /// History list, most recent first.
+  List<WatchEntry> _history = [];
+
+  /// Fired when history changes so the history page can rebuild without being
+  /// reopened. The player writes from a different route than the page reads.
+  static final ValueNotifier<int> historyNotifier = ValueNotifier(0);
+
+  List<WatchEntry> get historyList => List.unmodifiable(_history);
+
+  bool hasWatched(String? episodeLink) {
+    if (episodeLink == null) return false;
+    return _history.any((e) => e.episodeLink == episodeLink);
+  }
+
+  WatchEntry? watchEntryFor(String? episodeLink) {
+    if (episodeLink == null) return null;
+    final idx = _history.indexWhere((e) => e.episodeLink == episodeLink);
+    return idx >= 0 ? _history[idx] : null;
+  }
+
+  void clearHistory() {
+    _history = [];
+    prefs.remove(watchHistory);
+    historyNotifier.value++;
+  }
+
+  /// Record progress for one episode. Re-saving the same episode replaces the
+  /// old entry instead of adding a second row for it.
+  void saveWatchEntry(WatchEntry entry) {
+    final idx = _history.indexWhere((e) => e.episodeLink == entry.episodeLink);
+    if (idx >= 0) {
+      _history[idx] = entry;
+    } else {
+      _history.insert(0, entry);
+    }
+    prefs.setString(watchHistory, jsonEncode(_encodeHistory()));
+    historyNotifier.value++;
+  }
+
+  List<Map<String, dynamic>> _encodeHistory() =>
+      _history.map((e) => e.toJson()).toList(growable: false);
+
+  /// Reads the saved history. Older builds stored a wrapped list of name and
+  /// link only, so those entries come back with no position rather than being
+  /// dropped or crashing the app on launch.
+  @visibleForTesting
+  List<WatchEntry> decodeHistory(String raw) {
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return [];
+
+      final entries = <WatchEntry>[];
+      for (final item in decoded) {
+        if (item is! Map<String, dynamic>) continue;
+        // Old rows have no episodeLink key. Treat the link as the identity so
+        // a resume still works even though we never recorded a position.
+        final link = item['episodeLink'] ?? item['link'];
+        if (link is! String || link.isEmpty) continue;
+        entries.add(WatchEntry.fromJson({
+          ...item,
+          'episodeLink': link,
+          'episodeName': item['episodeName'] ?? item['name'] ?? '',
+        }));
+      }
+      return entries;
+    } catch (e) {
+      print('Failed to read watch history: $e');
+      return [];
+    }
   }
 
   /// Favourite list
@@ -96,7 +155,7 @@ class Global {
       // Load history and favourite anime
       String? historyString = prefs.getString(watchHistory);
       if (historyString != null) {
-        this._history = WatchHistory.fromJson(jsonDecode(historyString));
+        this._history = decodeHistory(historyString);
       }
 
       String? favouriteString = prefs.getString(favouriteAnime);
