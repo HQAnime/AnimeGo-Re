@@ -66,6 +66,20 @@ class _SettingsState extends State<Settings> {
             onChanged: (bool? value) => updateHideDUB(value),
             value: hideDUB,
           ),
+          ListTile(
+            title: Text('Text size'),
+            subtitle: _FontScaleSlider(),
+          ),
+          SwitchListTile(
+            title: Text('Force dark mode'),
+            subtitle: Text('Stay dark even when the system is light'),
+            value: global.forceDark ?? false,
+            onChanged: (value) {
+              // Turning it off goes back to following the system.
+              global.forceDark = value ? true : null;
+              setState(() {});
+            },
+          ),
           Divider(),
           ListTile(
             title: Text('Feedback'),
@@ -166,6 +180,38 @@ class _SettingsState extends State<Settings> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(ok ? 'Access verified' : 'Verification failed'),
+      ),
+    );
+  }
+}
+
+/// The text size slider.
+///
+/// It listens to [Global.fontScaleNotifier] rather than holding its own value,
+/// because the app root reads the same notifier to rebuild every page behind it.
+class _FontScaleSlider extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<double>(
+      valueListenable: Global.fontScaleNotifier,
+      builder: (context, scale, _) => Row(
+        children: [
+          const Text('A', style: TextStyle(fontSize: 12)),
+          Expanded(
+            child: Slider(
+              value: scale.clamp(
+                Global.minFontScale,
+                Global.maxFontScale,
+              ),
+              min: Global.minFontScale,
+              max: Global.maxFontScale,
+              divisions: 17,
+              label: '${(scale * 100).round()}%',
+              onChanged: (value) => Global().fontScale = value,
+            ),
+          ),
+          const Text('A', style: TextStyle(fontSize: 20)),
+        ],
       ),
     );
   }

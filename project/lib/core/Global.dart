@@ -36,6 +36,41 @@ class Global {
     prefs.setBool(hideDubAnime, _hideDUB ?? false);
   }
 
+  /// Text size multiplier. Pages read this back through [MediaQuery] and reflow
+  /// their grids around it, so big text gives fewer larger cards instead of
+  /// clipped ones.
+  static const minFontScale = 0.8;
+  static const maxFontScale = 2.5;
+
+  double _fontScale = 1.0;
+  double get fontScale => _fontScale;
+
+  /// Notified so the app rebuilds when the slider moves in settings.
+  static final ValueNotifier<double> fontScaleNotifier =
+      ValueNotifier(1.0);
+
+  set fontScale(double value) {
+    _fontScale = value.clamp(minFontScale, maxFontScale);
+    prefs.setDouble(fontScaleKey, _fontScale);
+    fontScaleNotifier.value = _fontScale;
+  }
+
+  /// Null means follow the system theme. True forces dark regardless.
+  bool? _forceDark;
+  bool? get forceDark => _forceDark;
+
+  static final ValueNotifier<bool?> forceDarkNotifier = ValueNotifier(null);
+
+  set forceDark(bool? value) {
+    _forceDark = value;
+    if (value == null) {
+      prefs.remove(forceDarkKey);
+    } else {
+      prefs.setBool(forceDarkKey, value);
+    }
+    forceDarkNotifier.value = value;
+  }
+
   /// History list, most recent first.
   List<WatchEntry> _history = [];
 
@@ -128,6 +163,8 @@ class Global {
   final favouriteAnime = 'AnimeGo:FavouriteAnime';
   final hideDubAnime = 'AnimeGo:HideDUB';
   final lastUpdateDate = 'AnimeGo:LastUpdateDate';
+  final fontScaleKey = 'AnimeGo:FontScale';
+  final forceDarkKey = 'AnimeGo:ForceDark';
 
   // Singleton pattern
   Global._init();
@@ -165,6 +202,12 @@ class Global {
 
       // Set to false by default
       this._hideDUB = prefs.getBool(hideDubAnime) ?? false;
+
+      // Appearance. Both stay at their defaults when nothing was saved.
+      this._fontScale = prefs.getDouble(fontScaleKey) ?? 1.0;
+      fontScaleNotifier.value = _fontScale;
+      this._forceDark = prefs.getBool(forceDarkKey);
+      forceDarkNotifier.value = _forceDark;
 
       // Set the flag to true
       _hasInit = true;

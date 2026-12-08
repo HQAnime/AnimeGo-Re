@@ -16,8 +16,10 @@ class AnimeCard extends StatelessWidget {
       message: 'Watch ${info.name}',
       child: Column(
         children: <Widget>[
-          AspectRatio(
-            aspectRatio: 0.7,
+          // Expanded instead of AspectRatio so the image shrinks when the
+          // cell is short (large text, wide screen). AspectRatio inside a
+          // Column ignores remaining space and overflows.
+          Expanded(
             child: info.coverImage != null
                 ? Ink(
                     decoration: BoxDecoration(
@@ -47,9 +49,9 @@ class AnimeCard extends StatelessWidget {
               textAlign: TextAlign.center,
               style: TextStyle(fontWeight: FontWeight.w500),
               maxLines: 2,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
-          Spacer(),
           ClipRRect(
             borderRadius: BorderRadius.circular(12),
             child: Container(

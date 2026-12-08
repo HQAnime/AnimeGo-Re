@@ -184,8 +184,14 @@ class _AnimeGridState extends State<AnimeGrid> {
                 controller: this.controller,
                 child: LayoutBuilder(
                   builder: (context, constraints) {
-                    final count =
-                        max(min((constraints.maxWidth / 200).floor(), 5), 2);
+                    // Bigger text needs wider cards or it gets clipped, so the
+                    // column count shrinks as the scaler grows.
+                    final scale = MediaQuery.of(context).textScaler.scale(1);
+                    final cardWidth = 200 * scale;
+                    final count = max(
+                      min((constraints.maxWidth / cardWidth).floor(), 5),
+                      2,
+                    );
                     final imageWidth = constraints.maxWidth / count.toDouble();
                     // Calculat ratio, adjust the offset (70)
                     final ratio = imageWidth / (imageWidth / 0.7 + 70);
@@ -196,7 +202,9 @@ class _AnimeGridState extends State<AnimeGrid> {
                     return length > 0
                         ? (isTorrent
                             ? _buildTorrentList()
-                            : GridView.builder(
+                            : FocusTraversalGroup(
+                                policy: OrderedTraversalPolicy(),
+                                child: GridView.builder(
                                 controller: this.controller,
                                 gridDelegate:
                                     SliverGridDelegateWithFixedCrossAxisCount(
@@ -209,12 +217,15 @@ class _AnimeGridState extends State<AnimeGrid> {
                                     padding: const EdgeInsets.all(8.0),
                                     child: InkWell(
                                       borderRadius: BorderRadius.circular(12),
+                                      // Focusable so a remote or keyboard can
+                                      // walk the grid and highlight each card.
                                       child: AnimeCard(info: info),
                                       onTap: () => _open(info),
                                     ),
                                   );
                                 },
                                 itemCount: length,
+                              ),
                               ))
                         : Center(
                             child: Column(
