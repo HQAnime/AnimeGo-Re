@@ -4,9 +4,14 @@ import 'package:animego/ui/page/HomeShell.dart';
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:media_kit/media_kit.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // media_kit needs this before any Player is created. Harmless until the
+  // native player lands, so it goes in with the dependency.
+  MediaKit.ensureInitialized();
 
   // Draw behind the status and navigation bars (Android 15+ / Material You).
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
