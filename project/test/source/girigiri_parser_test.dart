@@ -1,0 +1,71 @@
+import 'package:animego/core/source/girigiri/GirigiriParser.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+const _search = '''
+{"code":1,"info":{"rows":[
+  {"vod_id":26109,"vod_pic":"https://jpg.girigirilove.com/a.webp",
+   "vod_name":"鬼灭之刃","vod_remarks":"已完结"},
+  {"vod_id":26861,"vod_pic":"upload/vod/b.webp",
+   "vod_name":"另一部","vod_remarks":"更新至12集"}
+]}}
+''';
+
+const _detail = '''
+{"code":1,"info":{
+  "vod_id":26109,"vod_name":"鬼灭之刃 柱训练篇",
+  "vod_class":"恐怖,动作,热血","vod_year":"2024","vod_remarks":"已完结",
+  "vod_play_url":"01\$https://a.com/01.mp4#02\$https://a.com/02.mp4"
+}}
+''';
+
+void main() {
+  group('GirigiriParser.parseList', () {
+    test('maps rows to cards and makes a relative cover absolute', () {
+      final cards = GirigiriParser.parseList(_search);
+
+      expect(cards, hasLength(2));
+      expect(cards.first.name, '鬼灭之刃');
+      expect(cards.first.link, '26109');
+      expect(cards.first.detailed, isTrue);
+      expect(
+        cards[1].coverImage,
+        'https://jpg.girigirilove.com/upload/vod/b.webp',
+      );
+    });
+
+    test('junk json returns empty instead of throwing', () {
+      expect(GirigiriParser.parseList('not json'), isEmpty);
+      expect(GirigiriParser.parseList('{"code":0}'), isEmpty);
+    });
+  });
+
+  group('GirigiriParser.parseDetail', () {
+    test('reads name, year and one episode section keyed by vod id', () {
+      final detail = GirigiriParser.parseDetail(_detail)!;
+
+      expect(detail.name, '鬼灭之刃 柱训练篇');
+      expect(detail.released, '2024');
+      expect(detail.category, '恐怖 · 动作 · 热血');
+      expect(detail.episodes.single.payload, '26109');
+    });
+
+    test('returns null when the payload has no id', () {
+      expect(GirigiriParser.parseDetail('{"info":{"vod_name":"x"}}'), isNull);
+    });
+  });
+
+  group('GirigiriParser.parsePlayUrl', () {
+    test('splits label and link on the first dollar only', () {
+      final episodes =
+          GirigiriParser.parsePlayUrl(r'01$https://a.com/x.mp4#02$y.mp4');
+
+      expect(episodes, hasLength(2));
+      expect(episodes.first.name, '01');
+      expect(episodes.first.link, 'https://a.com/x.mp4');
+    });
+
+    test('empty play url yields no episodes', () {
+      expect(GirigiriParser.parsePlayUrl(''), isEmpty);
+    });
+  });
+}

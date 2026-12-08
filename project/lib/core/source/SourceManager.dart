@@ -3,6 +3,7 @@ import 'package:animego/core/model/BasicAnime.dart';
 import 'package:animego/core/source/AnimeSource.dart';
 import 'package:animego/core/source/anilist/AniListService.dart';
 import 'package:animego/core/source/aniwatch/AniwatchSource.dart';
+import 'package:animego/core/source/girigiri/GirigiriSource.dart';
 import 'package:animego/core/source/hianime/HianimeSource.dart';
 import 'package:animego/core/source/miruro/MiruroSource.dart';
 import 'package:animego/core/source/nyaa/NyaaSource.dart';
@@ -45,6 +46,7 @@ class SourceManager {
       register(AniwatchSource());
       register(MiruroSource());
       register(NyaaSource());
+      register(GirigiriSource());
     }
 
     final prefs = await SharedPreferences.getInstance();
