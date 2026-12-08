@@ -193,8 +193,11 @@ class _AnimeGridState extends State<AnimeGrid> {
                       2,
                     );
                     final imageWidth = constraints.maxWidth / count.toDouble();
-                    // Calculat ratio, adjust the offset (70)
-                    final ratio = imageWidth / (imageWidth / 0.7 + 70);
+                    // The card reserves room under the cover for a title and
+                    // an episode badge. That reserve has to scale with the
+                    // text or big fonts push the column past the cell.
+                    final textOffset = 70 * scale;
+                    final ratio = imageWidth / (imageWidth / 0.7 + textOffset);
                     final length = this.list.length;
                     final isTorrent =
                         SourceManager().active.kind == SourceKind.torrent;

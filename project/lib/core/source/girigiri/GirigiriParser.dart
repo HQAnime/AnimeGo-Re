@@ -35,7 +35,7 @@ class GirigiriParser {
     return AnimeDetailedInfo.create(
       image: _absoluteImage(info['vod_pic']?.toString()),
       name: name,
-      summary: info['vod_content']?.toString(),
+      summary: _plainText(info['vod_content']?.toString()),
       category: _joinTags(info['vod_class']),
       released: info['vod_year']?.toString(),
       status: info['vod_remarks']?.toString(),
@@ -117,6 +117,37 @@ class GirigiriParser {
     if (pic == null || pic.isEmpty) return null;
     if (pic.startsWith('http')) return pic;
     return 'https://jpg.girigirilove.com/$pic';
+  }
+
+  /// The detail endpoint returns the synopsis as HTML, unlike every other
+  /// field which is plain text. Reduce it to readable lines: block tags become
+  /// newlines, entities are decoded, and any leftover tag is dropped.
+  static String? _plainText(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return null;
+
+    var text = raw
+        // Break before the things that start a new paragraph or line.
+        .replaceAllMapped(
+          RegExp(r'</?(?:p|div|br|li)\b[^>]*>', caseSensitive: false),
+          (m) => '\n',
+        )
+        // Everything else that is markup goes away.
+        .replaceAll(RegExp(r'<[^>]*>'), ' ')
+        .replaceAll('&nbsp;', ' ')
+        .replaceAll('&amp;', '&')
+        .replaceAll('&lt;', '<')
+        .replaceAll('&gt;', '>')
+        .replaceAll('&quot;', '"')
+        .replaceAll('&#39;', "'");
+
+    // Collapse the whitespace the tag removal left behind.
+    text = text
+        .split('\n')
+        .map((line) => line.replaceAll(RegExp(r'[ \t]+'), ' ').trim())
+        .where((line) => line.isNotEmpty)
+        .join('\n');
+
+    return text.isEmpty ? null : text;
   }
 
   /// `恐怖,动作` becomes `恐怖 · 动作` for a subtitle.

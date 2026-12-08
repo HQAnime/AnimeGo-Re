@@ -62,6 +62,34 @@ void main() {
     test('returns null when the payload has no id', () {
       expect(GirigiriParser.parseDetail('{"info":{"vod_name":"x"}}'), isNull);
     });
+
+    // vod_content is the one field that comes back as markup.
+    test('strips the html wrapper off the synopsis', () {
+      const body = '''
+{"code":1,"info":{"vod_id":1,"vod_name":"x",
+ "vod_content":"<p><span style=\\"text-wrap: wrap;\\">最强的鬼杀队剑士。</span></p>"}}
+''';
+
+      expect(GirigiriParser.parseDetail(body)!.summary, '最强的鬼杀队剑士。');
+    });
+
+    test('turns paragraphs into lines and drops leftover tags', () {
+      const body = '''
+{"code":1,"info":{"vod_id":1,"vod_name":"x",
+ "vod_content":"<p>第一段</p><p>第二段<br>换行</p><div>  多余 &amp; 实体 </div>"}}
+''';
+
+      expect(
+        GirigiriParser.parseDetail(body)!.summary,
+        '第一段\n第二段\n换行\n多余 & 实体',
+      );
+    });
+
+    test('an empty synopsis is null rather than blank', () {
+      const body = '{"code":1,"info":{"vod_id":1,"vod_name":"x","vod_content":""}}';
+
+      expect(GirigiriParser.parseDetail(body)!.summary, isNull);
+    });
   });
 
   group('GirigiriParser.parsePlayUrl', () {

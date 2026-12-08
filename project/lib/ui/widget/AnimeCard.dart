@@ -52,15 +52,27 @@ class AnimeCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: Container(
-              height: 24,
-              color: Colors.blue,
-              child: Center(
+          // The badge fills the card width and grows with the text rather
+          // than shrinking to its label. A fixed height clips large fonts;
+          // a shrink-wrapped box leaves gaps either side. Padding plus a
+          // full-width column handles both, and Expanded above absorbs the
+          // extra height so nothing overflows.
+          Padding(
+            padding: const EdgeInsets.only(top: 6.0),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Container(
+                width: double.infinity,
+                color: Colors.blue,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 3,
+                ),
                 child: Text(
                   info.episode ?? '??',
                   textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(color: Colors.white),
                 ),
               ),
