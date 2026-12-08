@@ -45,6 +45,9 @@ class _NativePlayerState extends State<NativePlayer> {
   int _positionSec = 0;
   int _durationSec = 0;
 
+  Timer? _hideTimer;
+  bool _overlayVisible = true;
+
   final global = Global();
 
   @override
@@ -112,6 +115,7 @@ class _NativePlayerState extends State<NativePlayer> {
   void dispose() {
     // Saved before the player goes away, since that is what drops the position.
     _save();
+    _hideTimer?.cancel();
     _player.dispose();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual,
         overlays: SystemUiOverlay.values);
@@ -124,11 +128,137 @@ class _NativePlayerState extends State<NativePlayer> {
     super.dispose();
   }
 
+  void _toggle() => _playing ? _player.pause() : _player.play();
+
+  void _skip(Duration offset) {
+    final pos = _player.state.position + offset;
+    final clamped = pos < Duration.zero ? Duration.zero : pos;
+    final max = _player.state.duration;
+    _player.seek(clamped > max ? max : clamped);
+  }
+
+  /// Tapping the video shows or hides the controls, which fade back out.
+  void _onTap() {
+    _hideTimer?.cancel();
+    setState(() => _overlayVisible = !_overlayVisible);
+    if (_overlayVisible) {
+      _hideTimer = Timer(const Duration(seconds: 10), () {
+        if (mounted) setState(() => _overlayVisible = false);
+      });
+    }
+  }
+
+  void _close() {
+    _save();
+    // Popping straight from a tap during build would touch the navigator at a
+    // bad moment, so it waits for this frame to finish.
+    final nav = Navigator.of(context);
+    Future.microtask(() => nav.pop());
+  }
+
+  String _format(int sec) {
+    final m = (sec ~/ 60).toString().padLeft(2, '0');
+    final s = (sec % 60).toString().padLeft(2, '0');
+    return '$m:$s';
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.black,
-      body: Video(controller: _controller, controls: null),
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: Video(controller: _controller, controls: null),
+          ),
+          // Tap anywhere to bring the controls back. Double tap jumps ahead.
+          Positioned.fill(
+            child: GestureDetector(
+              behavior: HitTestBehavior.translucent,
+              onTap: _onTap,
+              onDoubleTap: () => _skip(const Duration(seconds: 10)),
+            ),
+          ),
+          if (_overlayVisible) ...[
+            _buildTopBar(),
+            _buildControls(),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTopBar() {
+    return Positioned(
+      top: 8,
+      left: 8,
+      right: 8,
+      child: SafeArea(
+        bottom: false,
+        child: Row(
+          children: [
+            Material(
+              color: const Color(0x44000000),
+              shape: const CircleBorder(),
+              child: IconButton(
+                icon: const Icon(Icons.close, color: Colors.white),
+                onPressed: _close,
+                tooltip: 'Close',
+              ),
+            ),
+            const Spacer(),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: const Color(0x44000000),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                '${_format(_positionSec)} / ${_format(_durationSec)}',
+                style: const TextStyle(color: Colors.white, fontSize: 13),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildControls() {
+    return Positioned(
+      bottom: 8,
+      left: 8,
+      right: 8,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        decoration: BoxDecoration(
+          color: const Color(0x44000000),
+          borderRadius: BorderRadius.circular(100),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Row(
+          children: [
+            IconButton(
+              icon: Icon(
+                _playing ? Icons.pause : Icons.play_arrow,
+                color: Colors.white,
+              ),
+              onPressed: _toggle,
+              tooltip: _playing ? 'Pause' : 'Play',
+            ),
+            Expanded(
+              child: Slider(
+                value: _durationSec > 0
+                    ? (_positionSec / _durationSec).clamp(0.0, 1.0)
+                    : 0.0,
+                onChanged: (v) =>
+                    _player.seek(Duration(seconds: (v * _durationSec).round())),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
+
