@@ -27,6 +27,7 @@ class EpisodeButtonList extends StatelessWidget {
     this.history = const {},
     this.currentLink,
     this.currentKey,
+    this.alignment = WrapAlignment.center,
   }) : super(key: key);
 
   final List<EpisodeInfo> episodes;
@@ -38,14 +39,16 @@ class EpisodeButtonList extends StatelessWidget {
   /// The last watched episode, highlighted and scrolled into view.
   final String? currentLink;
   final Key? currentKey;
+  final WrapAlignment alignment;
 
   @override
   Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
+    final scheme = Theme.of(context).colorScheme;
+    final primary = scheme.primary;
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Wrap(
-        alignment: WrapAlignment.center,
+        alignment: alignment,
         spacing: 8,
         runSpacing: 6,
         children: episodes
@@ -66,7 +69,9 @@ class EpisodeButtonList extends StatelessWidget {
                   key: isCurrent ? currentKey : null,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: background,
-                    foregroundColor: Colors.white,
+                    foregroundColor: background == primary
+                        ? scheme.onPrimary
+                        : Colors.white,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 8,

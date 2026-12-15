@@ -14,7 +14,6 @@ import 'package:animego/ui/page/GenrePage.dart';
 import 'package:animego/ui/widget/LoadingSwitcher.dart';
 import 'package:animego/ui/widget/SearchAnimeButton.dart';
 import 'package:animego/ui/widget/detail/AnimeDetailHeader.dart';
-import 'package:animego/ui/widget/detail/AnimeGenreChips.dart';
 import 'package:animego/ui/widget/detail/EpisodeButtonList.dart';
 import 'package:animego/ui/widget/detail/EpisodeSectionChips.dart';
 import 'package:flutter/material.dart';
@@ -191,8 +190,8 @@ class _AnimeDetailPageState extends State<AnimeDetailPage> {
     return '$m:$s';
   }
 
-  Widget _buildContinueButton() {
-    if (episodes.isEmpty) return const SizedBox.shrink();
+  Widget? _buildContinueButton() {
+    if (episodes.isEmpty) return null;
 
     final last = _lastWatchedEntry(episodes);
     final historyEpisode = last == null
@@ -212,19 +211,18 @@ class _AnimeDetailPageState extends State<AnimeDetailPage> {
         ? ' · ${_formatSec(last.positionSec)}'
         : '';
 
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      child: SizedBox(
-        width: double.infinity,
-        child: FilledButton.icon(
-          key: const Key('continue-button'),
-          onPressed: () => _openEpisode(target),
-          icon: Icon(last != null && !last.done
-              ? Icons.play_arrow
-              : Icons.play_arrow_outlined),
-          label: Text('$verb $label$time'),
-        ),
+    final scheme = Theme.of(context).colorScheme;
+    return FilledButton.icon(
+      key: const Key('continue-button'),
+      style: FilledButton.styleFrom(
+        backgroundColor: scheme.primary,
+        foregroundColor: scheme.onPrimary,
       ),
+      onPressed: () => _openEpisode(target),
+      icon: Icon(last != null && !last.done
+          ? Icons.play_arrow
+          : Icons.play_arrow_outlined),
+      label: Text('$verb $label$time'),
     );
   }
 
@@ -243,13 +241,18 @@ class _AnimeDetailPageState extends State<AnimeDetailPage> {
       appBar: AppBar(
         title: Text(loading ? 'Loading...' : info?.status ?? 'Error'),
         actions: <Widget>[
-          if (!loading && info != null)
+          if (!loading && info != null) ...[
+            SearchAnimeButton(
+              name: info?.name ?? widget.info?.name,
+              compact: true,
+            ),
             IconButton(
               icon: Icon(
                 isFavourite ? Icons.favorite : Icons.favorite_border,
               ),
               onPressed: toggleFavourite,
             ),
+          ],
         ],
       ),
       body: SafeArea(
@@ -283,86 +286,146 @@ class _AnimeDetailPageState extends State<AnimeDetailPage> {
         ),
       );
     }
-    return ListView(
-      children: <Widget>[
-        AnimeDetailHeader(
-          info: info,
-          onCategoryTap: openCategory,
-        ),
-        _buildContinueButton(),
-        _episodeListTitle(),
-        if (loadingEpisode && chunks.isEmpty)
-          const Center(
-            child: Padding(
-              padding: EdgeInsets.all(16),
-              child: CircularProgressIndicator(),
-            ),
-          )
-        else if (chunks.isNotEmpty) ...[
-          if (loadingEpisode) const LinearProgressIndicator(),
-          EpisodeSectionChips(
-            labels: [
-              for (var i = 0; i < chunks.length; i++)
-                '${i * 50 + 1} - ${min((i + 1) * 50, episodes.length)}',
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = constraints.maxWidth >= 1000;
+        if (!wide) {
+          return ListView(
+            children: <Widget>[
+              AnimeDetailHeader(
+                info: info,
+                action: _buildContinueButton(),
+                genres: info?.genre ?? [],
+                onGenreTap: openGenre,
+                onCategoryTap: openCategory,
+              ),
+              ..._episodeWidgets(left: false),
+              _summaryTile(),
+              const SizedBox(height: 12),
             ],
-            selectedIndex: chunkIndex,
-            enabled: !loadingEpisode,
-            onTap: (i) => setState(() => chunkIndex = i),
-          ),
-          EpisodeButtonList(
-            episodes: chunks[chunkIndex],
-            history: _historyByLink,
-            currentLink: _currentLink,
-            currentKey: _currentKey,
-            onTap: _openEpisode,
-          ),
-        ] else if ((info?.episodes.length ?? 0) > 1)
-          EpisodeSectionChips(
-            labels: [
-              for (final e in info!.episodes)
-                if ((e.episodeEnd ?? '').isEmpty ||
-                    e.episodeEnd == e.episodeStart)
-                  e.episodeStart ?? '?'
-                else
-                  '${e.episodeStart} - ${e.episodeEnd}',
+          );
+        }
+
+        final leftWidth =
+            (constraints.maxWidth * 0.40).clamp(500.0, 620.0).toDouble();
+        return SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              SizedBox(
+                width: leftWidth,
+                child: AnimeDetailHeader(
+                  info: info,
+                  action: _buildContinueButton(),
+                  genres: info?.genre ?? [],
+                  onGenreTap: openGenre,
+                  onCategoryTap: openCategory,
+                  fillHeight: true,
+                  padding: EdgeInsets.zero,
+                ),
+              ),
+              const SizedBox(width: 24),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    ..._episodeWidgets(left: true),
+                    _summaryTile(alignLeft: true),
+                  ],
+                ),
+              ),
             ],
-            selectedIndex: null,
-            enabled: !loadingEpisode,
-            onTap: (i) => _loadEpisodes(info!.episodes[i]),
-          )
-        else
-          const Padding(
-            padding: EdgeInsets.all(16),
-            child: Center(child: Text('No episodes found')),
           ),
-        AnimeGenreChips(
-          genres: info?.genre ?? [],
-          onTap: openGenre,
-        ),
-        _summaryTile(),
-        SearchAnimeButton(name: widget.info?.name),
-        const SizedBox(height: 16),
-      ],
+        );
+      },
     );
   }
 
-  Widget _summaryTile() {
+  List<Widget> _episodeWidgets({required bool left}) {
+    final alignment = left ? WrapAlignment.start : WrapAlignment.center;
+    return <Widget>[
+      _episodeListTitle(align: left ? TextAlign.left : TextAlign.center),
+      if (loadingEpisode && chunks.isEmpty)
+        const Center(
+          child: Padding(
+            padding: EdgeInsets.all(16),
+            child: CircularProgressIndicator(),
+          ),
+        )
+      else if (chunks.isNotEmpty) ...[
+        if (loadingEpisode) const LinearProgressIndicator(),
+        EpisodeSectionChips(
+          labels: [
+            for (var i = 0; i < chunks.length; i++)
+              '${i * 50 + 1} - ${min((i + 1) * 50, episodes.length)}',
+          ],
+          selectedIndex: chunkIndex,
+          enabled: !loadingEpisode,
+          alignment: alignment,
+          onTap: (i) => setState(() => chunkIndex = i),
+        ),
+        EpisodeButtonList(
+          episodes: chunks[chunkIndex],
+          history: _historyByLink,
+          currentLink: _currentLink,
+          currentKey: _currentKey,
+          alignment: alignment,
+          onTap: _openEpisode,
+        ),
+      ] else if ((info?.episodes.length ?? 0) > 1)
+        EpisodeSectionChips(
+          labels: [
+            for (final e in info!.episodes)
+              if ((e.episodeEnd ?? '').isEmpty ||
+                  e.episodeEnd == e.episodeStart)
+                e.episodeStart ?? '?'
+              else
+                '${e.episodeStart} - ${e.episodeEnd}',
+          ],
+          selectedIndex: null,
+          enabled: !loadingEpisode,
+          alignment: alignment,
+          onTap: (i) => _loadEpisodes(info!.episodes[i]),
+        )
+      else
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Align(
+            alignment: left ? Alignment.centerLeft : Alignment.center,
+            child: const Text('No episodes found'),
+          ),
+        ),
+    ];
+  }
+
+  Widget _summaryTile({bool alignLeft = false}) {
+    final align = alignLeft ? TextAlign.left : TextAlign.center;
     return ListTile(
-      title: Text('Summary', textAlign: TextAlign.center),
-      subtitle: Text(
-        info?.summary ?? 'No summary',
-        textAlign: TextAlign.center,
+      contentPadding:
+          alignLeft ? const EdgeInsets.symmetric(horizontal: 4) : null,
+      title: Text(
+        'Summary',
+        textAlign: align,
+        style: const TextStyle(fontSize: 16),
+      ),
+      subtitle: Padding(
+        padding: const EdgeInsets.only(top: 4),
+        child: Text(
+          info?.summary ?? 'No summary',
+          textAlign: align,
+        ),
       ),
     );
   }
 
-  Widget _episodeListTitle() {
+  Widget _episodeListTitle({TextAlign align = TextAlign.center}) {
     return Padding(
-      padding: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.only(top: 8, bottom: 2),
       child: Text(
         'Episode List',
-        textAlign: TextAlign.center,
-        style: TextStyle(fontSize: 16),
+        textAlign: align,
+        style: const TextStyle(fontSize: 16),
       ),
     );
   }

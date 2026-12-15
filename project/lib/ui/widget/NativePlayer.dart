@@ -187,9 +187,16 @@ class _NativePlayerState extends State<NativePlayer> {
       DeviceOrientation.landscapeRight,
     ]);
     super.dispose();
-    // Let the Video widget unmount before media_kit tears down the controller,
-    // otherwise a late native resize callback notifies a disposed ValueNotifier.
-    Future<void>.microtask(() => _player.dispose());
+    // Saving history notifies listeners that rebuild other pages, and dispose
+    // can run while the route tree is locked. Let the frame finish first, then
+    // save and teardown outside the locked tree.
+    Future<void>.delayed(Duration.zero, () {
+      try {
+        _save();
+      } finally {
+        _player.dispose();
+      }
+    });
   }
 
   void _togglePlay() {

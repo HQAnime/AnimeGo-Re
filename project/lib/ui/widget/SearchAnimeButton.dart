@@ -1,4 +1,3 @@
-import 'package:animego/ui/widget/AnimeFlatButton.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
@@ -7,9 +6,13 @@ class SearchAnimeButton extends StatelessWidget {
   const SearchAnimeButton({
     Key? key,
     required this.name,
+    this.compact = false,
   }) : super(key: key);
 
   final String? name;
+
+  /// Tighter padding for the app bar.
+  final bool compact;
 
   /// English-only prompt so the answer always comes back in one language.
   static const _chatGptPrompt =
@@ -22,21 +25,34 @@ class SearchAnimeButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final query = name ?? '';
-    return Wrap(
-      alignment: WrapAlignment.center,
+    return Row(
+      mainAxisSize: MainAxisSize.min,
       children: <Widget>[
-        AnimeFlatButton(
-          onPressed: () => _open('https://www.google.com/search', {'q': query}),
-          child: Text('Google'),
+        _button(
+          'Google',
+          () => _open('https://www.google.com/search', {'q': query}),
         ),
-        AnimeFlatButton(
-          onPressed: () => _open(
+        _button(
+          'ChatGPT',
+          () => _open(
             'https://chatgpt.com/',
             {'q': _chatGptPrompt.replaceAll('{name}', query)},
           ),
-          child: Text('ChatGPT'),
         ),
       ],
+    );
+  }
+
+  Widget _button(String label, VoidCallback onPressed) {
+    return TextButton(
+      style: TextButton.styleFrom(
+        visualDensity: VisualDensity.compact,
+        padding: EdgeInsets.symmetric(horizontal: compact ? 8 : 12),
+        minimumSize: const Size(0, 36),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+      ),
+      onPressed: onPressed,
+      child: Text(label),
     );
   }
 

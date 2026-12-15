@@ -90,7 +90,7 @@ void main() {
     expect(chunks[2].last.name, 'Episode 120');
   });
 
-  testWidgets('episode list is above genre and summary, count fills in', (
+  testWidgets('header has one cover, watch button and genres above episodes', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(800, 1600);
@@ -114,12 +114,59 @@ void main() {
     expect(find.text('1 - 2'), findsOneWidget);
     expect(find.text('动作'), findsOneWidget);
     expect(find.text('Watch Episode 1'), findsOneWidget);
+    expect(find.byKey(const Key('detail-cover')), findsOneWidget);
+    expect(find.text('Category'), findsNothing);
+    expect(find.text('Genre'), findsNothing);
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.text('Google'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.text('ChatGPT'),
+      ),
+      findsOneWidget,
+    );
 
+    final genreY = tester.getTopLeft(find.text('动作')).dy;
+    final watchY =
+        tester.getTopLeft(find.byKey(const Key('continue-button'))).dy;
     final episodeY = tester.getTopLeft(find.text('Episode List')).dy;
-    final genreY = tester.getTopLeft(find.text('Genre')).dy;
     final summaryY = tester.getTopLeft(find.text('Summary')).dy;
-    expect(episodeY, lessThan(genreY));
-    expect(genreY, lessThan(summaryY));
+    expect(genreY, lessThan(watchY));
+    expect(watchY, lessThan(episodeY));
+    expect(episodeY, lessThan(summaryY));
+  });
+
+  testWidgets('narrow header keeps one cover and puts watch below the row', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AnimeDetailPage(
+          info: AnimeInfo.create(
+            name: 'Case Closed',
+            link: '258',
+            detailed: true,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const Key('detail-cover')), findsOneWidget);
+    expect(find.text('Watch Episode 1'), findsOneWidget);
+    expect(find.text('动作'), findsOneWidget);
   });
 
   testWidgets('long shows get range chips of 50', (tester) async {
@@ -168,6 +215,58 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Continue Episode 2 · 12:34'), findsOneWidget);
+  });
+
+  testWidgets('wide detail page puts episodes beside the header', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: AnimeDetailPage(
+          info: AnimeInfo.create(name: 'Case Closed', link: '258', detailed: true),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final cover = tester.getRect(find.byKey(const Key('detail-cover')));
+    final watch = tester.getRect(find.byKey(const Key('continue-button')));
+    final episode = tester.getRect(find.text('Episode List'));
+    expect(episode.left, greaterThan(cover.right));
+    expect(watch.bottom, closeTo(cover.bottom, 1.0));
+    expect(find.text('Summary'), findsOneWidget);
+    expect(find.text('Watch Episode 1'), findsOneWidget);
+  });
+
+  testWidgets('episode buttons use contrasting text on the primary colour', (
+    tester,
+  ) async {
+    final scheme = ColorScheme.fromSeed(
+      seedColor: Colors.blue,
+      brightness: Brightness.dark,
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: ThemeData(useMaterial3: true, colorScheme: scheme),
+        home: Scaffold(
+          body: EpisodeButtonList(
+            episodes: [EpisodeInfo.create(name: '1', link: '1')],
+            onTap: (_) {},
+          ),
+        ),
+      ),
+    );
+
+    final button = tester.widget<ElevatedButton>(find.byType(ElevatedButton));
+    expect(
+      button.style?.foregroundColor?.resolve(<WidgetState>{}),
+      scheme.onPrimary,
+    );
   });
 
   testWidgets('search shortcuts are Google and ChatGPT only', (tester) async {

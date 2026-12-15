@@ -9,17 +9,19 @@ class EpisodeSectionChips extends StatelessWidget {
     required this.selectedIndex,
     required this.enabled,
     required this.onTap,
+    this.alignment = WrapAlignment.center,
   }) : super(key: key);
 
   final List<String> labels;
   final int? selectedIndex;
   final bool enabled;
   final ValueChanged<int> onTap;
+  final WrapAlignment alignment;
 
   @override
   Widget build(BuildContext context) {
     return Wrap(
-      alignment: WrapAlignment.center,
+      alignment: alignment,
       children: [
         for (var i = 0; i < labels.length; i++)
           Padding(
