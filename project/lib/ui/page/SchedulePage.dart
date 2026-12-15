@@ -1,9 +1,13 @@
 import 'package:animego/core/model/AiringEntry.dart';
 import 'package:animego/core/model/AnimeInfo.dart';
+import 'package:animego/core/source/AnimeSource.dart';
 import 'package:animego/core/source/SourceManager.dart';
 import 'package:animego/core/source/anilist/AniListService.dart';
+import 'package:animego/core/source/bangumi/BangumiService.dart';
 import 'package:animego/ui/page/AnimeDetailPage.dart';
 import 'package:animego/ui/page/SearchAnime.dart';
+import 'package:animego/ui/widget/AnimeCard.dart';
+import 'package:animego/ui/widget/AnimeGrid.dart';
 import 'package:animego/ui/widget/SourcePickerButton.dart';
 import 'package:flutter/material.dart';
 
@@ -11,15 +15,20 @@ import 'package:flutter/material.dart';
 ///
 /// Data comes from AniList's airing schedule and is grouped by the local
 /// weekday. Tapping a show searches the active source for it and opens the
-/// detail page, or falls back to search with the title filled in.
+/// detail page, or falls back to search with the title filled in. Chinese
+/// sources get a second try with the Chinese title from Bangumi.
 class SchedulePage extends StatefulWidget {
   const SchedulePage({
     Key? key,
     this.service,
+    this.bangumi,
   }) : super(key: key);
 
   /// Injectable for widget tests; defaults to the shared AniList client.
   final AniListService? service;
+
+  /// Injectable for widget tests; defaults to the shared Bangumi client.
+  final BangumiService? bangumi;
 
   @override
   State<SchedulePage> createState() => _SchedulePageState();
@@ -61,16 +70,31 @@ class _SchedulePageState extends State<SchedulePage> {
     setState(() => _openingMediaId = entry.mediaId);
 
     final source = SourceManager().active;
+    final titles = _titlesFor(source, entry);
     AnimeInfo? hit;
-    for (final title in entry.searchTitles) {
-      try {
-        final results = await source.search(title);
+    String? fallback;
+
+    for (final title in titles) {
+      final results = await _search(source, title);
+      if (results.isNotEmpty) {
+        hit = results.first;
+        break;
+      }
+    }
+
+    if (hit == null && source.prefersNativeTitles) {
+      // Chinese sites index Chinese titles; AniList has English/romaji/Japanese
+      // only. Look up a Chinese title before giving up.
+      final bangumi = widget.bangumi ?? BangumiService.instance;
+      for (final title in titles) {
+        final cn = await bangumi.chineseTitle(title);
+        if (cn == null || titles.contains(cn)) continue;
+        fallback = cn;
+        final results = await _search(source, cn);
         if (results.isNotEmpty) {
           hit = results.first;
           break;
         }
-      } catch (_) {
-        // Try the next title spelling.
       }
     }
 
@@ -85,13 +109,30 @@ class _SchedulePageState extends State<SchedulePage> {
     } else {
       // Nothing matched automatically; let the user retry on the search page
       // with the title already filled in.
+      final query = fallback ?? (titles.isEmpty ? entry.title : titles.first);
       Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (_) => SearchAnime(initialQuery: entry.title),
+          builder: (_) => SearchAnime(initialQuery: query),
         ),
       );
     }
+  }
+
+  Future<List<AnimeInfo>> _search(AnimeSource source, String title) async {
+    try {
+      return await source.search(title);
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// Titles in the order the active source is most likely to know them.
+  /// Chinese sites do better with the native title than the English one.
+  List<String> _titlesFor(AnimeSource source, AiringEntry entry) {
+    final titles = entry.searchTitles;
+    if (!source.prefersNativeTitles) return titles;
+    return titles.reversed.toList(growable: false);
   }
 
   String _timeOf(AiringEntry entry) {
@@ -99,6 +140,14 @@ class _SchedulePageState extends State<SchedulePage> {
     final h = at.hour.toString().padLeft(2, '0');
     final m = at.minute.toString().padLeft(2, '0');
     return '$h:$m';
+  }
+
+  /// The blue badge text: air time and episode, e.g. `01:00 Ep11`.
+  String _badgeOf(AiringEntry entry) {
+    final episode = entry.episode;
+    return episode == null
+        ? _timeOf(entry)
+        : '${_timeOf(entry)} Ep$episode';
   }
 
   @override
@@ -162,58 +211,56 @@ class _SchedulePageState extends State<SchedulePage> {
     if (entries.isEmpty) {
       return const Center(child: Text('Nothing airing this day'));
     }
-    return ListView.builder(
-      itemCount: entries.length,
-      itemBuilder: (context, index) => _buildTile(entries[index]),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        return GridView.builder(
+          padding: const EdgeInsets.only(top: 6),
+          gridDelegate:
+              AnimeGridDelegate.of(context, constraints.maxWidth),
+          itemCount: entries.length,
+          itemBuilder: (context, index) => _buildCard(entries[index]),
+        );
+      },
     );
   }
 
-  Widget _buildTile(AiringEntry entry) {
+  Widget _buildCard(AiringEntry entry) {
     final opening = _openingMediaId == entry.mediaId;
-    final episode = entry.episode;
-    final subtitle = [
-      _timeOf(entry),
-      if (episode != null) 'Ep $episode',
-    ].join(' · ');
-
-    return ListTile(
-      leading: SizedBox(
-        width: 44,
-        height: 60,
-        child: entry.cover == null
-            ? const _CoverPlaceholder()
-            : Image.network(
-                entry.cover!,
-                fit: BoxFit.cover,
-                errorBuilder: (_, __, ___) => const _CoverPlaceholder(),
-              ),
-      ),
-      title: Text(
-        entry.title,
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-      ),
-      subtitle: Text(subtitle),
-      trailing: opening
-          ? const SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          : const Icon(Icons.play_circle_outline),
-      onTap: () => _open(entry),
+    final info = AnimeInfo.create(
+      name: entry.title,
+      link: '${entry.mediaId}',
+      coverImage: entry.cover,
+      episode: _badgeOf(entry),
+      detailed: true,
     );
-  }
-}
 
-class _CoverPlaceholder extends StatelessWidget {
-  const _CoverPlaceholder({Key? key}) : super(key: key);
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      color: Theme.of(context).colorScheme.surfaceContainerHighest,
-      child: const Icon(Icons.image_not_supported_outlined),
+    return Padding(
+      padding: const EdgeInsets.all(6.0),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => _open(entry),
+        child: Stack(
+          children: [
+            AnimeCard(info: info),
+            if (opening)
+              Positioned.fill(
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Colors.black38,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Center(
+                    child: SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

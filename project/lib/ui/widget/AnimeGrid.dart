@@ -12,6 +12,33 @@ import 'package:animego/ui/widget/LoadingSwitcher.dart';
 import 'package:animego/ui/widget/TorrentSheet.dart';
 import 'package:flutter/material.dart';
 
+/// Shared grid sizing so the schedule and browse/search grids line up.
+class AnimeGridDelegate {
+  const AnimeGridDelegate._();
+
+  static SliverGridDelegateWithFixedCrossAxisCount of(
+    BuildContext context,
+    double maxWidth,
+  ) {
+    // Bigger text needs wider cards or it gets clipped, so the column count
+    // shrinks as the scaler grows. Cards are kept small so a phone fits three
+    // across and shows more titles.
+    final scale = MediaQuery.of(context).textScaler.scale(1);
+    final cardWidth = 115 * scale;
+    final count = max(min((maxWidth / cardWidth).floor(), 8), 2);
+    final imageWidth = maxWidth / count.toDouble();
+    // The card reserves room under the cover for a title and an episode
+    // badge. That reserve has to scale with the text or big fonts push the
+    // column past the cell.
+    final textOffset = 62 * scale;
+    final ratio = imageWidth / (imageWidth / 0.75 + textOffset);
+    return SliverGridDelegateWithFixedCrossAxisCount(
+      crossAxisCount: count,
+      childAspectRatio: ratio,
+    );
+  }
+}
+
 /// AnimeGrid class
 class AnimeGrid extends StatefulWidget {
   const AnimeGrid({
@@ -193,20 +220,6 @@ class _AnimeGridState extends State<AnimeGrid> {
                 controller: this.controller,
                 child: LayoutBuilder(
                   builder: (context, constraints) {
-                    // Bigger text needs wider cards or it gets clipped, so the
-                    // column count shrinks as the scaler grows.
-                    final scale = MediaQuery.of(context).textScaler.scale(1);
-                    final cardWidth = 200 * scale;
-                    final count = max(
-                      min((constraints.maxWidth / cardWidth).floor(), 5),
-                      2,
-                    );
-                    final imageWidth = constraints.maxWidth / count.toDouble();
-                    // The card reserves room under the cover for a title and
-                    // an episode badge. That reserve has to scale with the
-                    // text or big fonts push the column past the cell.
-                    final textOffset = 70 * scale;
-                    final ratio = imageWidth / (imageWidth / 0.7 + textOffset);
                     final length = this.list.length;
                     final isTorrent = _isTorrent;
 
@@ -217,15 +230,14 @@ class _AnimeGridState extends State<AnimeGrid> {
                                 policy: OrderedTraversalPolicy(),
                                 child: GridView.builder(
                                 controller: this.controller,
-                                gridDelegate:
-                                    SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: count,
-                                  childAspectRatio: ratio,
+                                gridDelegate: AnimeGridDelegate.of(
+                                  context,
+                                  constraints.maxWidth,
                                 ),
                                 itemBuilder: (BuildContext context, int index) {
                                   final info = this.list[index];
                                   return Padding(
-                                    padding: const EdgeInsets.all(8.0),
+                                    padding: const EdgeInsets.all(6.0),
                                     child: InkWell(
                                       borderRadius: BorderRadius.circular(12),
                                       // Focusable so a remote or keyboard can

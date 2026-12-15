@@ -299,6 +299,44 @@ void main() {
       expect(title, '[01] 鬼灭之刃');
     });
   });
+
+  group('GirigiriSource.genre', () {
+    test('maps the English genre to the Chinese vod_class filter', () async {
+      SharedPreferences.setMockInitialValues({});
+      String? seenUrl;
+      final source = GirigiriSource(
+        client: _FakeClient((url) {
+          seenUrl = url;
+          return _search;
+        }),
+      );
+
+      final results = await source.genre('Action');
+
+      expect(results, hasLength(2));
+      expect(seenUrl, isNotNull);
+      expect(
+        Uri.parse(seenUrl!).queryParameters['vod_class'],
+        '动作',
+      );
+    });
+
+    test('an unknown genre does not hit the network', () async {
+      SharedPreferences.setMockInitialValues({});
+      var calls = 0;
+      final source = GirigiriSource(
+        client: _FakeClient((url) {
+          calls++;
+          return _search;
+        }),
+      );
+
+      final results = await source.genre('Not A Genre');
+
+      expect(results, isEmpty);
+      expect(calls, 0);
+    });
+  });
 }
 
 /// Builds a giriGiri source whose http calls are answered by [handler].

@@ -65,6 +65,11 @@ abstract class AnimeSource {
   /// Whether the user may edit [baseUrl] from settings (mirrors rotate).
   bool get isConfigurable => false;
 
+  /// Whether the source indexes original-language titles better than English
+  /// ones. Chinese sites usually match the native title, so schedule lookups
+  /// try that first.
+  bool get prefersNativeTitles => false;
+
   /// Update the base URL at runtime (from a saved override).
   void updateBaseUrl(String url) {}
 
