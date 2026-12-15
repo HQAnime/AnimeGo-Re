@@ -1,3 +1,4 @@
+import 'package:animego/core/AppLocalizations.dart';
 import 'package:animego/core/source/AnimeSource.dart';
 import 'package:animego/core/source/SourceManager.dart';
 import 'package:animego/ui/widget/AnimeGrid.dart';
@@ -16,7 +17,7 @@ class SeasonalAnime extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Seasonal')),
+      appBar: AppBar(title: Text(AppLocalizations.of(context).seasonal)),
       body: ValueListenableBuilder<String>(
         valueListenable: SourceManager.activeNotifier,
         builder: (context, activeId, _) {

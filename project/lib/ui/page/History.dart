@@ -1,3 +1,4 @@
+import 'package:animego/core/AppLocalizations.dart';
 import 'package:animego/core/Global.dart';
 import 'package:animego/core/model/BasicAnime.dart';
 import 'package:animego/core/model/WatchEntry.dart';
@@ -46,11 +47,12 @@ class _HistoryState extends State<History> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final groups = groupWatchHistory(_entries);
     return Scaffold(
-      appBar: widget.showAppBar ? AppBar(title: Text('Watch History')) : null,
+      appBar: widget.showAppBar ? AppBar(title: Text(l10n.watchHistory)) : null,
       body: groups.isEmpty
-          ? Center(child: Text('No anime found'))
+          ? Center(child: Text(l10n.noAnimeFound))
           : ListView.builder(
               itemCount: groups.length,
               itemBuilder: (c, i) => _buildGroup(groups[i]),

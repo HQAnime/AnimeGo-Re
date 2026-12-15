@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:animego/core/AppLocalizations.dart';
 import 'package:animego/core/Global.dart';
 import 'package:animego/core/http/CloudflareManager.dart';
 import 'package:animego/core/model/AnimeInfo.dart';
@@ -142,8 +143,11 @@ class _AnimeGridState extends State<AnimeGrid> {
       dark: dark,
     );
     if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(ok ? 'Access verified' : 'Verification failed')),
+      SnackBar(
+        content: Text(ok ? l10n.accessVerified : l10n.verificationFailed),
+      ),
     );
     if (ok) {
       setState(() {
@@ -160,11 +164,12 @@ class _AnimeGridState extends State<AnimeGrid> {
       itemCount: this.list.length,
       separatorBuilder: (_, __) => const Divider(height: 1),
       itemBuilder: (context, index) {
+        final l10n = AppLocalizations.of(context);
         final info = this.list[index];
         return ListTile(
           leading: const Icon(Icons.movie_filter_outlined),
           title: Text(
-            info.name ?? 'Unknown',
+            info.name ?? l10n.unknown,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
@@ -256,7 +261,7 @@ class _AnimeGridState extends State<AnimeGrid> {
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Text(
-                                  'Nothing was found. Try loading it again.\nDouble check the source and website link in Settings as well.',
+                                  AppLocalizations.of(context).nothingFound,
                                   textAlign: TextAlign.center,
                                 ),
                                 if (SourceManager().active.requiresCloudflare &&
@@ -265,7 +270,10 @@ class _AnimeGridState extends State<AnimeGrid> {
                                     padding: const EdgeInsets.only(top: 8),
                                     child: FilledButton.icon(
                                       icon: const Icon(Icons.verified_user),
-                                      label: const Text('Verify site access'),
+                                      label: Text(
+                                        AppLocalizations.of(context)
+                                            .verifySiteAccess,
+                                      ),
                                       onPressed: _verifyAccess,
                                     ),
                                   ),

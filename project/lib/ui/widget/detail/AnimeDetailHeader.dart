@@ -1,3 +1,4 @@
+import 'package:animego/core/AppLocalizations.dart';
 import 'package:animego/core/model/AnimeDetailedInfo.dart';
 import 'package:animego/core/model/AnimeGenre.dart';
 import 'package:animego/ui/widget/FocusOutline.dart';
@@ -42,6 +43,7 @@ class AnimeDetailHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
+        final l10n = AppLocalizations.of(context);
         final available = constraints.maxWidth;
         final compact = available < 600;
         final inlineAction = available >= 420;
@@ -67,8 +69,14 @@ class AnimeDetailHeader extends StatelessWidget {
               spacing: 16,
               runSpacing: 4,
               children: <Widget>[
-                _Meta(label: 'Released', value: info?.released ?? 'Unknown'),
-                _Meta(label: 'Episode', value: info?.lastEpisode ?? 'Unknown'),
+                _Meta(
+                  label: l10n.released,
+                  value: info?.released ?? l10n.unknown,
+                ),
+                _Meta(
+                  label: l10n.episodeCountLabel,
+                  value: info?.lastEpisode ?? l10n.unknown,
+                ),
               ],
             ),
           ],

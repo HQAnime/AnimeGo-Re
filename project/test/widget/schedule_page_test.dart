@@ -8,6 +8,7 @@ import 'package:animego/ui/page/AnimeDetailPage.dart';
 import 'package:animego/ui/page/SchedulePage.dart';
 import 'package:animego/ui/page/SearchAnime.dart';
 import 'package:animego/ui/widget/AnimeCard.dart';
+import 'package:animego/core/AppLocalizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -112,7 +113,9 @@ void main() {
     );
 
     await tester.pumpWidget(
-      MaterialApp(home: SchedulePage(service: service)),
+      MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,home: SchedulePage(service: service)),
     );
     await tester.pumpAndSettle();
 
@@ -134,7 +137,9 @@ void main() {
     final service = _serviceReturning(airingAt: 0, fail: true);
 
     await tester.pumpWidget(
-      MaterialApp(home: SchedulePage(service: service)),
+      MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,home: SchedulePage(service: service)),
     );
     await tester.pumpAndSettle();
 
@@ -152,7 +157,9 @@ void main() {
     );
 
     await tester.pumpWidget(
-      MaterialApp(home: SchedulePage(service: service)),
+      MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,home: SchedulePage(service: service)),
     );
     await tester.pumpAndSettle();
 
@@ -178,7 +185,9 @@ void main() {
     );
 
     await tester.pumpWidget(
-      MaterialApp(home: SchedulePage(service: service)),
+      MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,home: SchedulePage(service: service)),
     );
     await tester.pumpAndSettle();
 
@@ -204,6 +213,8 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
         home: SchedulePage(
           service: service,
           bangumi: _bangumiReturning('战车椅子'),

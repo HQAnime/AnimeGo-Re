@@ -1,3 +1,4 @@
+import 'package:animego/core/AppLocalizations.dart';
 import 'package:animego/core/source/AnimeSource.dart';
 import 'package:animego/core/source/SourceManager.dart';
 import 'package:animego/ui/page/WebSourcePage.dart';
@@ -21,7 +22,7 @@ class LatestPage extends StatelessWidget {
         final source = SourceManager().active;
         return Scaffold(
           appBar: AppBar(
-            title: const Text('Latest'),
+            title: Text(AppLocalizations.of(context).latest),
             actions: const [
               SourcePickerButton(),
               SizedBox(width: 8),

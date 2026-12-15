@@ -1,3 +1,4 @@
+import 'package:animego/core/AppLocalizations.dart';
 import 'package:animego/core/source/AnimeSource.dart';
 import 'package:animego/core/source/SourceManager.dart';
 import 'package:animego/ui/widget/AnimeGrid.dart';
@@ -12,7 +13,7 @@ class PopularAnime extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('Popular')),
+      appBar: AppBar(title: Text(AppLocalizations.of(context).popular)),
       body: ValueListenableBuilder<String>(
         valueListenable: SourceManager.activeNotifier,
         builder: (context, activeId, child) {

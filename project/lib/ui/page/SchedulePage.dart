@@ -1,3 +1,4 @@
+import 'package:animego/core/AppLocalizations.dart';
 import 'package:animego/core/model/AiringEntry.dart';
 import 'package:animego/core/model/AnimeInfo.dart';
 import 'package:animego/core/source/AnimeSource.dart';
@@ -36,8 +37,6 @@ class SchedulePage extends StatefulWidget {
 }
 
 class _SchedulePageState extends State<SchedulePage> {
-  static const _dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
   List<List<AiringEntry>>? _days;
   bool _loading = true;
   bool _failed = false;
@@ -153,26 +152,27 @@ class _SchedulePageState extends State<SchedulePage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     if (_loading) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Schedule')),
+        appBar: AppBar(title: Text(l10n.schedule)),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
 
     if (_failed || _days == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Schedule')),
+        appBar: AppBar(title: Text(l10n.schedule)),
         body: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Text('Could not load the schedule'),
+              Text(l10n.scheduleLoadFailed),
               const SizedBox(height: 8),
               FilledButton.icon(
                 onPressed: _load,
                 icon: const Icon(Icons.refresh),
-                label: const Text('Try again'),
+                label: Text(l10n.tryAgain),
               ),
             ],
           ),
@@ -186,7 +186,7 @@ class _SchedulePageState extends State<SchedulePage> {
       initialIndex: _todayIndex,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Schedule'),
+          title: Text(l10n.schedule),
           actions: const [
             SourcePickerButton(),
             SizedBox(width: 8),
@@ -195,7 +195,8 @@ class _SchedulePageState extends State<SchedulePage> {
             isScrollable: true,
             tabAlignment: TabAlignment.start,
             tabs: [
-              for (var i = 0; i < 7; i++) Tab(text: _dayNames[i]),
+              for (var i = 0; i < 7; i++)
+                Tab(text: l10n.weekdayNames.split('|')[i]),
             ],
           ),
         ),
@@ -210,7 +211,9 @@ class _SchedulePageState extends State<SchedulePage> {
 
   Widget _buildDay(List<AiringEntry> entries) {
     if (entries.isEmpty) {
-      return const Center(child: Text('Nothing airing this day'));
+      return Center(
+        child: Text(AppLocalizations.of(context).nothingAiring),
+      );
     }
     return LayoutBuilder(
       builder: (context, constraints) {

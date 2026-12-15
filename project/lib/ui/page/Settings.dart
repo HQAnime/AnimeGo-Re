@@ -1,3 +1,5 @@
+import 'package:animego/core/AppLanguage.dart';
+import 'package:animego/core/AppLocalizations.dart';
 import 'package:animego/core/Global.dart';
 import 'package:animego/core/http/CloudflareManager.dart';
 import 'package:animego/core/source/SourceManager.dart';
@@ -32,8 +34,9 @@ class _SettingsState extends State<Settings> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: widget.showAppBar ? AppBar(title: Text('Settings')) : null,
+      appBar: widget.showAppBar ? AppBar(title: Text(l10n.settings)) : null,
       body: ListView(
         children: <Widget>[
           // ListTile(
@@ -45,7 +48,7 @@ class _SettingsState extends State<Settings> {
           // ),
           if (SourceManager().active.isConfigurable)
             ListTile(
-              title: Text('Website domain'),
+              title: Text(l10n.websiteDomain),
               subtitle: Text(
                 SourceManager().active.baseUrl,
                 maxLines: 1,
@@ -56,20 +59,19 @@ class _SettingsState extends State<Settings> {
           if (SourceManager().active.requiresCloudflare &&
               CloudflareManager().isSupported)
             ListTile(
-              title: Text('Verify site access'),
-              subtitle:
-                  Text('Open the browser check if this source fails to load'),
+              title: Text(l10n.verifySiteAccess),
+              subtitle: Text(l10n.verifySiteAccessSubtitle),
               onTap: verifyAccess,
             ),
           CheckboxListTile(
-            title: Text('Hide Dub'),
-            subtitle: Text('Hide all dub anime if you prefer sub'),
+            title: Text(l10n.hideDub),
+            subtitle: Text(l10n.hideDubSubtitle),
             onChanged: (bool? value) => updateHideDUB(value),
             value: hideDUB,
           ),
           SwitchListTile(
-            title: Text('Ask which player to use'),
-            subtitle: Text('Show built-in vs other apps prompt on Android'),
+            title: Text(l10n.askPlayerChoice),
+            subtitle: Text(l10n.askPlayerChoiceSubtitle),
             value: global.askPlayerChoice,
             onChanged: (value) {
               global.askPlayerChoice = value;
@@ -77,12 +79,12 @@ class _SettingsState extends State<Settings> {
             },
           ),
           ListTile(
-            title: Text('Text size'),
+            title: Text(l10n.textSize),
             subtitle: _FontScaleSlider(),
           ),
           SwitchListTile(
-            title: Text('Force dark mode'),
-            subtitle: Text('Stay dark even when the system is light'),
+            title: Text(l10n.forceDarkMode),
+            subtitle: Text(l10n.forceDarkModeSubtitle),
             value: global.forceDark ?? false,
             onChanged: (value) {
               // Turning it off goes back to following the system.
@@ -90,10 +92,30 @@ class _SettingsState extends State<Settings> {
               setState(() {});
             },
           ),
-          Divider(),
           ListTile(
-            title: Text('Feedback'),
-            subtitle: Text('Send an email to the developer'),
+            title: Text(l10n.language),
+            subtitle: Text(l10n.languageName(global.language)),
+            trailing: DropdownButton<AppLanguage>(
+              value: global.language,
+              underline: const SizedBox.shrink(),
+              onChanged: (value) {
+                if (value == null) return;
+                global.language = value;
+                setState(() {});
+              },
+              items: [
+                for (final language in AppLanguage.values)
+                  DropdownMenuItem(
+                    value: language,
+                    child: Text(l10n.languageName(language)),
+                  ),
+              ],
+            ),
+          ),
+          const Divider(),
+          ListTile(
+            title: Text(l10n.feedback),
+            subtitle: Text(l10n.feedbackSubtitle),
             onTap: () => launchUrlString(Global.email),
           ),
           ListTile(
@@ -102,18 +124,18 @@ class _SettingsState extends State<Settings> {
                 ShareParams(text: Global.latestRelease),
               );
             },
-            title: Text('Share AnimeGo'),
-            subtitle: Text('Share to your friends if you like AnimeGo'),
+            title: Text(l10n.shareAnimeGo),
+            subtitle: Text(l10n.shareAnimeGoSubtitle),
           ),
-          Divider(),
+          const Divider(),
           ListTile(
-            title: Text('Source code'),
+            title: Text(l10n.sourceCode),
             subtitle: Text(Global.github),
             onTap: () => launchUrlString(Global.github),
           ),
           ListTile(
-            title: Text('Licenses'),
-            subtitle: Text('Check all open source licenses'),
+            title: Text(l10n.licenses),
+            subtitle: Text(l10n.licensesSubtitle),
             onTap: () {
               Navigator.push(
                 context,
@@ -121,14 +143,15 @@ class _SettingsState extends State<Settings> {
                   builder: (BuildContext context) => LicensePage(
                     applicationName: 'AnimeGo',
                     applicationVersion: Global.appVersion,
-                    applicationLegalese: 'An unofficial anime streaming app',
+                    applicationLegalese:
+                        AppLocalizations.of(context).appLegalese,
                   ),
                 ),
               );
             },
           ),
           ListTile(
-            title: Text('Check for update'),
+            title: Text(l10n.checkForUpdate),
             subtitle: Text(Global.appVersion),
             onTap: () => global.checkForUpdate(context, force: true),
           ),
@@ -152,24 +175,27 @@ class _SettingsState extends State<Settings> {
     final controller = TextEditingController(text: source.baseUrl);
     final value = await showDialog<String>(
       context: context,
-      builder: (c) => AlertDialog(
-        title: Text('${source.name} domain'),
-        content: TextField(
-          controller: controller,
-          autocorrect: false,
-          decoration: InputDecoration(hintText: 'https://example.com/'),
-        ),
-        actions: [
-          AnimeFlatButton(
-            onPressed: () => Navigator.pop(c),
-            child: Text('Cancel'),
+      builder: (c) {
+        final l10n = AppLocalizations.of(c);
+        return AlertDialog(
+          title: Text(l10n.domainDialogTitle(source.name)),
+          content: TextField(
+            controller: controller,
+            autocorrect: false,
+            decoration: InputDecoration(hintText: 'https://example.com/'),
           ),
-          AnimeFlatButton(
-            onPressed: () => Navigator.pop(c, controller.text),
-            child: Text('Save'),
-          ),
-        ],
-      ),
+          actions: [
+            AnimeFlatButton(
+              onPressed: () => Navigator.pop(c),
+              child: Text(l10n.cancel),
+            ),
+            AnimeFlatButton(
+              onPressed: () => Navigator.pop(c, controller.text),
+              child: Text(l10n.save),
+            ),
+          ],
+        );
+      },
     );
     if (value == null || value.trim().isEmpty) return;
     await SourceManager().updateBaseUrl(source.id, value);
@@ -187,9 +213,10 @@ class _SettingsState extends State<Settings> {
       dark: dark,
     );
     if (!mounted) return;
+    final l10n = AppLocalizations.of(context);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(ok ? 'Access verified' : 'Verification failed'),
+        content: Text(ok ? l10n.accessVerified : l10n.verificationFailed),
       ),
     );
   }

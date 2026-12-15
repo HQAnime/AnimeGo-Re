@@ -1,3 +1,4 @@
+import 'package:animego/core/AppLocalizations.dart';
 import 'package:animego/core/source/AnimeSource.dart';
 import 'package:animego/core/web/WebViewScripts.dart';
 import 'package:flutter/material.dart';
@@ -97,15 +98,16 @@ class _WebSourcePageState extends State<WebSourcePage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Column(
       children: <Widget>[
         Expanded(child: WebViewWidget(controller: _controller)),
-        _buildControls(),
+        _buildControls(l10n),
       ],
     );
   }
 
-  Widget _buildControls() {
+  Widget _buildControls(AppLocalizations l10n) {
     if (_progress < 1) {
       return LinearProgressIndicator(value: _progress == 0 ? null : _progress);
     }
@@ -115,12 +117,12 @@ class _WebSourcePageState extends State<WebSourcePage> {
         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: <Widget>[
           IconButton(
-            tooltip: 'Back',
+            tooltip: l10n.back,
             icon: Icon(Icons.arrow_back),
             onPressed: () => _goBack(),
           ),
           IconButton(
-            tooltip: 'Forward',
+            tooltip: l10n.forward,
             icon: Icon(Icons.arrow_forward),
             onPressed: () async {
               if (await _controller.canGoForward()) {
@@ -129,18 +131,18 @@ class _WebSourcePageState extends State<WebSourcePage> {
             },
           ),
           IconButton(
-            tooltip: 'Home',
+            tooltip: l10n.home,
             icon: Icon(Icons.home),
             onPressed: () =>
                 _controller.loadRequest(Uri.parse(widget.source.webHomeUrl)),
           ),
           IconButton(
-            tooltip: 'Reload',
+            tooltip: l10n.reload,
             icon: Icon(Icons.refresh),
             onPressed: () => _controller.reload(),
           ),
           IconButton(
-            tooltip: _landscape ? 'Portrait' : 'Landscape',
+            tooltip: _landscape ? l10n.portrait : l10n.landscape,
             icon: Icon(
               _landscape
                   ? Icons.stay_current_portrait

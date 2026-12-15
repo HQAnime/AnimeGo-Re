@@ -1,4 +1,5 @@
 import 'package:android_intent_plus/android_intent.dart';
+import 'package:animego/core/AppLocalizations.dart';
 import 'package:animego/core/Util.dart';
 import 'package:animego/core/model/AnimeInfo.dart';
 import 'package:flutter/material.dart';
@@ -11,47 +12,51 @@ Future<void> showTorrentSheet(BuildContext context, AnimeInfo info) {
   return showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
-    builder: (context) => SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            Text(
-              info.name ?? 'Unknown',
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-            if (info.episode != null && info.episode!.isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  info.episode!,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12, color: Colors.grey),
-                ),
+    builder: (context) {
+      final l10n = AppLocalizations.of(context);
+      return SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text(
+                info.name ?? l10n.unknown,
+                textAlign: TextAlign.center,
+                style: const TextStyle(fontWeight: FontWeight.w600),
               ),
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              icon: const Icon(Icons.download),
-              label: const Text('Open with torrent app'),
-              onPressed: magnet == null ? null : () => openMagnetLink(magnet),
-            ),
-            TextButton.icon(
-              icon: const Icon(Icons.copy),
-              label: const Text('Copy magnet link'),
-              onPressed: magnet == null
-                  ? null
-                  : () async {
-                      await Clipboard.setData(ClipboardData(text: magnet));
-                      if (context.mounted) Navigator.pop(context);
-                    },
-            ),
-          ],
+              if (info.episode != null && info.episode!.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    info.episode!,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 12, color: Colors.grey),
+                  ),
+                ),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                icon: const Icon(Icons.download),
+                label: Text(l10n.openWithTorrentApp),
+                onPressed:
+                    magnet == null ? null : () => openMagnetLink(magnet),
+              ),
+              TextButton.icon(
+                icon: const Icon(Icons.copy),
+                label: Text(l10n.copyMagnetLink),
+                onPressed: magnet == null
+                    ? null
+                    : () async {
+                        await Clipboard.setData(ClipboardData(text: magnet));
+                        if (context.mounted) Navigator.pop(context);
+                      },
+              ),
+            ],
+          ),
         ),
-      ),
-    ),
+      );
+    },
   );
 }
 

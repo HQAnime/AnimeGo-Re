@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:animego/core/AppLanguage.dart';
+import 'package:animego/core/AppLocalizations.dart';
 import 'package:animego/core/model/BasicAnime.dart';
 import 'package:animego/core/model/FavouriteAnime.dart';
 import 'package:animego/core/model/GithubUpdate.dart';
@@ -78,6 +80,24 @@ class Global {
       prefs.setBool(forceDarkKey, value);
     }
     forceDarkNotifier.value = value;
+  }
+
+  /// App language. [AppLanguage.system] follows the device language.
+  AppLanguage _language = AppLanguage.system;
+  AppLanguage get language => _language;
+
+  static final ValueNotifier<AppLanguage> languageNotifier =
+      ValueNotifier(AppLanguage.system);
+
+  set language(AppLanguage value) {
+    _language = value;
+    final code = value.code;
+    if (code == null) {
+      prefs.remove(languageKey);
+    } else {
+      prefs.setString(languageKey, code);
+    }
+    languageNotifier.value = value;
   }
 
   /// History list, most recent first.
@@ -175,6 +195,7 @@ class Global {
   final lastUpdateDate = 'AnimeGo:LastUpdateDate';
   final fontScaleKey = 'AnimeGo:FontScale';
   final forceDarkKey = 'AnimeGo:ForceDark';
+  final languageKey = 'AnimeGo:Language';
 
   // Singleton pattern
   Global._init();
@@ -219,6 +240,8 @@ class Global {
       fontScaleNotifier.value = _fontScale;
       this._forceDark = prefs.getBool(forceDarkKey);
       forceDarkNotifier.value = _forceDark;
+      this._language = AppLanguage.fromCode(prefs.getString(languageKey));
+      languageNotifier.value = _language;
 
       // Set the flag to true
       _hasInit = true;
@@ -255,21 +278,25 @@ class Global {
       showDialog(
         context: context,
         barrierDismissible: false,
-        builder: (c) => AlertDialog(
-          title: Text('Version ${_update.version ?? '??'}'),
-          content: Text(_update.newFeatures ?? 'Something is very wrong...'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text('Close'),
-            ),
-            TextButton(
-              onPressed: () => launchUrlString(_update.downloadLink ??
-                  'https://github.com/HQAnime/AnimeGo-Re/releases/latest'),
-              child: Text('Update now (Android only)'),
-            ),
-          ],
-        ),
+        builder: (c) {
+          final l10n = AppLocalizations.of(c);
+          return AlertDialog(
+            title: Text(l10n.versionTitle(_update.version ?? '??')),
+            content:
+                Text(_update.newFeatures ?? l10n.updateContentFallback),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(l10n.close),
+              ),
+              TextButton(
+                onPressed: () => launchUrlString(_update.downloadLink ??
+                    'https://github.com/HQAnime/AnimeGo-Re/releases/latest'),
+                child: Text(l10n.updateNowAndroid),
+              ),
+            ],
+          );
+        },
       );
     } else {
       print('Up to date');
@@ -278,16 +305,19 @@ class Global {
         if (!context.mounted) return;
         showDialog(
           context: context,
-          builder: (c) => AlertDialog(
-            title: Text('Update to date'),
-            content: Text('You are using the latest version.'),
-            actions: [
-              AnimeFlatButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: Text('Close'),
-              ),
-            ],
-          ),
+          builder: (c) {
+            final l10n = AppLocalizations.of(c);
+            return AlertDialog(
+              title: Text(l10n.updateUpToDate),
+              content: Text(l10n.usingLatestVersion),
+              actions: [
+                AnimeFlatButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text(l10n.close),
+                ),
+              ],
+            );
+          },
         );
       }
     }

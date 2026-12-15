@@ -1,3 +1,4 @@
+import 'package:animego/core/AppLocalizations.dart';
 import 'package:animego/core/source/AnimeSource.dart';
 import 'package:animego/core/source/SourceManager.dart';
 import 'package:animego/ui/widget/AnimeGrid.dart';
@@ -12,15 +13,16 @@ class NyaaPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final source = SourceManager().byId('nyaa');
     if (source == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Nyaa Torrents')),
-        body: const Center(child: Text('Torrent source is not available')),
+        appBar: AppBar(title: Text(l10n.nyaaTorrents)),
+        body: Center(child: Text(l10n.torrentUnavailable)),
       );
     }
     return Scaffold(
-      appBar: AppBar(title: const Text('Nyaa Torrents')),
+      appBar: AppBar(title: Text(l10n.nyaaTorrents)),
       body: AnimeGrid(
         key: const ValueKey('nyaa'),
         torrent: true,

@@ -1,3 +1,4 @@
+import 'package:animego/core/AppLocalizations.dart';
 import 'package:animego/core/source/SourceManager.dart';
 import 'package:animego/ui/widget/AnimeGrid.dart';
 import 'package:flutter/material.dart';
@@ -17,7 +18,7 @@ class CategoryPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(title ?? 'Unknown'),
+        title: Text(title ?? AppLocalizations.of(context).unknown),
       ),
       body: ValueListenableBuilder<String>(
         valueListenable: SourceManager.activeNotifier,

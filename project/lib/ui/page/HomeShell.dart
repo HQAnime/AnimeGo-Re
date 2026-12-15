@@ -1,3 +1,4 @@
+import 'package:animego/core/AppLocalizations.dart';
 import 'package:animego/core/InputIntents.dart';
 import 'package:animego/ui/page/History.dart';
 import 'package:animego/ui/page/LatestPage.dart';
@@ -36,38 +37,7 @@ class HomeShell extends StatefulWidget {
 }
 
 class _HomeShellState extends State<HomeShell> {
-  static const _tabs = <_TabSpec>[
-    _TabSpec(
-      label: 'Latest',
-      icon: Icons.new_releases_outlined,
-      selectedIcon: Icons.new_releases,
-      page: LatestPage(),
-    ),
-    _TabSpec(
-      label: 'Schedule',
-      icon: Icons.calendar_today_outlined,
-      selectedIcon: Icons.calendar_today,
-      page: SchedulePage(),
-    ),
-    _TabSpec(
-      label: 'Search',
-      icon: Icons.search_outlined,
-      selectedIcon: Icons.search,
-      page: ListPage(),
-    ),
-    _TabSpec(
-      label: 'History',
-      icon: Icons.history_outlined,
-      selectedIcon: Icons.history,
-      page: History(showAppBar: true),
-    ),
-    _TabSpec(
-      label: 'More',
-      icon: Icons.more_horiz_outlined,
-      selectedIcon: Icons.more_horiz,
-      page: MorePage(),
-    ),
-  ];
+  static const _tabCount = 5;
 
   int _index = 0;
 
@@ -75,9 +45,9 @@ class _HomeShellState extends State<HomeShell> {
   /// tabs. These are plain focus nodes, not scopes, so arrow keys can still
   /// leave the page content and reach the navigation rail/bar.
   late final List<FocusNode> _tabNodes = List.generate(
-    _tabs.length,
+    _tabCount,
     (i) => FocusNode(
-      debugLabel: 'tab-${_tabs[i].label}',
+      debugLabel: 'tab-$i',
       canRequestFocus: false,
       skipTraversal: true,
     ),
@@ -92,20 +62,54 @@ class _HomeShellState extends State<HomeShell> {
     super.dispose();
   }
 
+  List<_TabSpec> _tabs(AppLocalizations l10n) => [
+        _TabSpec(
+          label: l10n.latest,
+          icon: Icons.new_releases_outlined,
+          selectedIcon: Icons.new_releases,
+          page: const LatestPage(),
+        ),
+        _TabSpec(
+          label: l10n.schedule,
+          icon: Icons.calendar_today_outlined,
+          selectedIcon: Icons.calendar_today,
+          page: const SchedulePage(),
+        ),
+        _TabSpec(
+          label: l10n.search,
+          icon: Icons.search_outlined,
+          selectedIcon: Icons.search,
+          page: const ListPage(),
+        ),
+        _TabSpec(
+          label: l10n.history,
+          icon: Icons.history_outlined,
+          selectedIcon: Icons.history,
+          page: const History(showAppBar: true),
+        ),
+        _TabSpec(
+          label: l10n.more,
+          icon: Icons.more_horiz_outlined,
+          selectedIcon: Icons.more_horiz,
+          page: const MorePage(),
+        ),
+      ];
+
   @override
   Widget build(BuildContext context) {
+    final tabs = _tabs(AppLocalizations.of(context));
     final wide = MediaQuery.of(context).size.width >= 720;
     final body = IndexedStack(
       index: _index,
       children: [
-        for (var i = 0; i < _tabs.length; i++)
+        for (var i = 0; i < tabs.length; i++)
           Focus(
             focusNode: _tabNodes[i],
             canRequestFocus: false,
             skipTraversal: true,
             child: ExcludeFocus(
               excluding: i != _index,
-              child: _tabs[i].page,
+              child: tabs[i].page,
             ),
           ),
       ],
@@ -122,7 +126,7 @@ class _HomeShellState extends State<HomeShell> {
                 selectedIndex: _index,
                 onDestinationSelected: _select,
                 labelType: NavigationRailLabelType.all,
-                destinations: _tabs
+                destinations: tabs
                     .map(
                       (tab) => NavigationRailDestination(
                         icon: Icon(tab.icon),
@@ -144,7 +148,7 @@ class _HomeShellState extends State<HomeShell> {
         bottomNavigationBar: NavigationBar(
           selectedIndex: _index,
           onDestinationSelected: _select,
-          destinations: _tabs
+          destinations: tabs
               .map(
                 (tab) => NavigationDestination(
                   icon: Icon(tab.icon),
@@ -168,7 +172,7 @@ class _HomeShellState extends State<HomeShell> {
       child: Actions(
         actions: {
           SwitchTabIntent: CallbackAction<SwitchTabIntent>(onInvoke: (intent) {
-            final next = (_index + intent.step) % _tabs.length;
+            final next = (_index + intent.step) % _tabCount;
             if (next == _index) return null;
             _select(next);
             _focusTab(next);

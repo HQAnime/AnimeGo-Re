@@ -1,3 +1,4 @@
+import 'package:animego/core/AppLocalizations.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
@@ -14,14 +15,6 @@ class SearchAnimeButton extends StatelessWidget {
   /// Tighter padding for the app bar.
   final bool compact;
 
-  /// English-only prompt so the answer always comes back in one language.
-  static const _chatGptPrompt =
-      'Tell me about the anime "{name}". Identify its genres and original '
-      'release year, and whether it is based on a manga, light novel, game, or '
-      'another work, or is an original anime. Give a short spoiler-free story '
-      'summary so I can decide whether it suits me. Reply in English. If '
-      'details are uncertain, say so.';
-
   @override
   Widget build(BuildContext context) {
     final query = name ?? '';
@@ -36,7 +29,9 @@ class SearchAnimeButton extends StatelessWidget {
           'ChatGPT',
           () => _open(
             'https://chatgpt.com/',
-            {'q': _chatGptPrompt.replaceAll('{name}', query)},
+            {
+              'q': AppLocalizations.of(context).chatGptPrompt(query),
+            },
           ),
         ),
       ],

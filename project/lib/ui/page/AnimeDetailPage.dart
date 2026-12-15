@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:animego/core/AppLocalizations.dart';
 import 'package:animego/core/Global.dart';
 import 'package:animego/core/HtmlText.dart';
 import 'package:animego/core/model/AnimeDetailedInfo.dart';
@@ -180,9 +181,12 @@ class _AnimeDetailPageState extends State<AnimeDetailPage> {
   String? get _currentLink => _lastWatchedEntry(episodes)?.episodeLink;
 
   String _episodeLabel(EpisodeInfo episode, {int? index}) {
+    final l10n = AppLocalizations.of(context);
     final name = episode.name?.trim() ?? '';
-    if (name.isEmpty) return index == null ? 'Episode' : 'Episode ${index + 1}';
-    if (RegExp(r'^\d+$').hasMatch(name)) return 'Episode $name';
+    if (name.isEmpty) {
+      return index == null ? l10n.episode : l10n.episodeNumber('${index + 1}');
+    }
+    if (RegExp(r'^\d+$').hasMatch(name)) return l10n.episodeNumber(name);
     return name;
   }
 
@@ -207,11 +211,16 @@ class _AnimeDetailPageState extends State<AnimeDetailPage> {
               )
             : episodes.first);
 
+    final l10n = AppLocalizations.of(context);
     final label = _episodeLabel(target);
-    final verb = last == null ? 'Watch' : (last.done ? 'Rewatch' : 'Continue');
     final time = (last != null && !last.done && last.positionSec > 0)
         ? ' · ${_formatSec(last.positionSec)}'
         : '';
+    final buttonLabel = last == null
+        ? l10n.watchButton(label, time)
+        : (last.done
+            ? l10n.rewatchButton(label, time)
+            : l10n.continueButton(label, time));
 
     final scheme = Theme.of(context).colorScheme;
     return FocusOutline(
@@ -227,7 +236,7 @@ class _AnimeDetailPageState extends State<AnimeDetailPage> {
         icon: Icon(last != null && !last.done
             ? Icons.play_arrow
             : Icons.play_arrow_outlined),
-        label: Text('$verb $label$time'),
+        label: Text(buttonLabel),
       ),
     );
   }
@@ -243,9 +252,12 @@ class _AnimeDetailPageState extends State<AnimeDetailPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: Text(loading ? 'Loading...' : info?.status ?? 'Error'),
+        title: Text(
+          loading ? l10n.loading : info?.status ?? l10n.error,
+        ),
         actions: <Widget>[
           if (!loading && info != null) ...[
             SearchAnimeButton(
@@ -281,12 +293,12 @@ class _AnimeDetailPageState extends State<AnimeDetailPage> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Text('Could not load this anime'),
+            Text(AppLocalizations.of(context).couldNotLoadAnime),
             const SizedBox(height: 8),
             FilledButton.icon(
               onPressed: _loadDetail,
               icon: const Icon(Icons.refresh),
-              label: const Text('Try again'),
+              label: Text(AppLocalizations.of(context).tryAgain),
             ),
           ],
         ),
@@ -399,26 +411,27 @@ class _AnimeDetailPageState extends State<AnimeDetailPage> {
           padding: const EdgeInsets.all(16),
           child: Align(
             alignment: left ? Alignment.centerLeft : Alignment.center,
-            child: const Text('No episodes found'),
+            child: Text(AppLocalizations.of(context).noEpisodes),
           ),
         ),
     ];
   }
 
   Widget _summaryTile({bool alignLeft = false}) {
+    final l10n = AppLocalizations.of(context);
     final align = alignLeft ? TextAlign.left : TextAlign.center;
     return ListTile(
       contentPadding:
           alignLeft ? const EdgeInsets.symmetric(horizontal: 4) : null,
       title: Text(
-        'Summary',
+        l10n.summary,
         textAlign: align,
         style: const TextStyle(fontSize: 16),
       ),
       subtitle: Padding(
         padding: const EdgeInsets.only(top: 4),
         child: Text(
-          plainTextFromHtml(info?.summary) ?? 'No summary',
+          plainTextFromHtml(info?.summary) ?? l10n.noSummary,
           textAlign: align,
         ),
       ),
@@ -429,7 +442,7 @@ class _AnimeDetailPageState extends State<AnimeDetailPage> {
     return Padding(
       padding: const EdgeInsets.only(top: 8, bottom: 2),
       child: Text(
-        'Episode List',
+        AppLocalizations.of(context).episodeList,
         textAlign: align,
         style: const TextStyle(fontSize: 16),
       ),

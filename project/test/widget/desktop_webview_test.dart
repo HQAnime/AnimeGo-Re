@@ -3,6 +3,7 @@ import 'package:animego/core/native/NativeBridge.dart';
 import 'package:animego/core/source/SourceManager.dart';
 import 'package:animego/ui/page/WatchAnimePage.dart';
 import 'package:animego/ui/widget/SourcePickerButton.dart';
+import 'package:animego/core/AppLocalizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -47,6 +48,8 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           appBar: AppBar(
             actions: const [SourcePickerButton()],
@@ -70,6 +73,8 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
         home: WatchAnimePage(
           video: VideoServer.create(
             title: 'Embed',
@@ -119,6 +124,8 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
         home: WatchAnimePage(
           video: VideoServer.create(
             title: 'Embed',
@@ -145,6 +152,8 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
         home: WatchAnimePage(
           video: VideoServer.create(
             title: 'Embed',

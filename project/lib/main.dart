@@ -1,3 +1,4 @@
+import 'package:animego/core/AppLocalizations.dart';
 import 'package:animego/core/Global.dart';
 import 'package:animego/core/source/SourceManager.dart';
 import 'package:animego/ui/page/HomeShell.dart';
@@ -46,12 +47,14 @@ class _MyAppState extends State<MyApp> {
     super.initState();
     Global.fontScaleNotifier.addListener(_onAppearanceChanged);
     Global.forceDarkNotifier.addListener(_onAppearanceChanged);
+    Global.languageNotifier.addListener(_onAppearanceChanged);
   }
 
   @override
   void dispose() {
     Global.fontScaleNotifier.removeListener(_onAppearanceChanged);
     Global.forceDarkNotifier.removeListener(_onAppearanceChanged);
+    Global.languageNotifier.removeListener(_onAppearanceChanged);
     super.dispose();
   }
 
@@ -75,6 +78,9 @@ class _MyAppState extends State<MyApp> {
       builder: (lightDynamic, darkDynamic) => MaterialApp(
         navigatorKey: _navigatorKey,
         title: 'AnimeGo Re',
+        locale: Global().language.locale,
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
         theme: _theme(lightDynamic ?? _fallbackLight),
         darkTheme: _theme(darkDynamic ?? _fallbackDark),
         themeMode: _themeMode,
@@ -137,7 +143,9 @@ class _Root extends StatelessWidget {
           return HomeShell();
         }
         return Scaffold(
-          appBar: AppBar(title: const Text('Loading...')),
+          appBar: AppBar(
+            title: Text(AppLocalizations.of(context).loading),
+          ),
           body: const Center(child: CircularProgressIndicator()),
         );
       },

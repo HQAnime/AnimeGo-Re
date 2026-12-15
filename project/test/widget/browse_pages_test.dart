@@ -5,6 +5,7 @@ import 'package:animego/ui/page/GenrePage.dart';
 import 'package:animego/ui/page/ListPage.dart';
 import 'package:animego/ui/page/SeasonalAnime.dart';
 import 'package:animego/ui/widget/AnimeGrid.dart';
+import 'package:animego/core/AppLocalizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -68,6 +69,8 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: AnimeGrid(
             loadPage: (page) async => [
@@ -99,7 +102,9 @@ void main() {
   testWidgets('seasonal uses the source seasonal feed', (tester) async {
     final source = await _useListSource();
 
-    await tester.pumpWidget(const MaterialApp(home: SeasonalAnime()));
+    await tester.pumpWidget(const MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,home: SeasonalAnime()));
     await tester.pumpAndSettle();
 
     expect(source.browsed, contains(BrowseKind.seasonal));
@@ -111,7 +116,9 @@ void main() {
     await _useListSource();
     _setSize(tester, 800, 1200);
 
-    await tester.pumpWidget(const MaterialApp(home: ListPage()));
+    await tester.pumpWidget(const MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,home: ListPage()));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Genres'));

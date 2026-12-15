@@ -1,3 +1,4 @@
+import 'package:animego/core/AppLocalizations.dart';
 import 'package:animego/core/model/AnimeInfo.dart';
 import 'package:animego/ui/widget/AnimeCard.dart';
 import 'package:flutter/material.dart';
@@ -18,23 +19,27 @@ Future<void> _pumpCard(
     MediaQuery.withClampedTextScaling(
       minScaleFactor: textScale,
       maxScaleFactor: textScale,
-      child: Directionality(
-        textDirection: TextDirection.ltr,
-        child: // Tooltip needs an Overlay above it.
-            Overlay(
-          initialEntries: [
-            OverlayEntry(
-              builder: (context) => Material(
-                child: Center(
-                  child: SizedBox(
-                    width: cell.width,
-                    height: cell.height,
-                    child: AnimeCard(info: info),
+      child: Localizations(
+        locale: const Locale('en'),
+        delegates: AppLocalizations.localizationsDelegates,
+        child: Directionality(
+          textDirection: TextDirection.ltr,
+          child: // Tooltip needs an Overlay above it.
+              Overlay(
+            initialEntries: [
+              OverlayEntry(
+                builder: (context) => Material(
+                  child: Center(
+                    child: SizedBox(
+                      width: cell.width,
+                      height: cell.height,
+                      child: AnimeCard(info: info),
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     ),

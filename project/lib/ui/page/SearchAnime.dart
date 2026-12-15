@@ -1,3 +1,4 @@
+import 'package:animego/core/AppLocalizations.dart';
 import 'package:animego/core/source/SourceManager.dart';
 import 'package:animego/ui/widget/AnimeGrid.dart';
 import 'package:flutter/material.dart';
@@ -47,7 +48,7 @@ class _SearchAnimeState extends State<SearchAnime> {
           controller: _controller,
           style: const TextStyle(fontSize: 20),
           decoration: InputDecoration.collapsed(
-            hintText: 'Search anime',
+            hintText: AppLocalizations.of(context).searchAnime,
             hintStyle: TextStyle(
               fontSize: 20,
               color: Theme.of(context).hintColor,

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:animego/core/AppLocalizations.dart';
 import 'package:animego/core/Global.dart';
 import 'package:animego/core/InputIntents.dart';
 import 'package:animego/core/model/WatchEntry.dart';
@@ -420,7 +421,9 @@ class _NativePlayerState extends State<NativePlayer> {
                     size: 28,
                   ),
                   onPressed: _togglePlay,
-                  tooltip: _playing ? 'Pause' : 'Play',
+                  tooltip: _playing
+                      ? AppLocalizations.of(context).pause
+                      : AppLocalizations.of(context).play,
                 ),
                 Expanded(
                   child: SliderTheme(
@@ -492,7 +495,7 @@ class _NativePlayerState extends State<NativePlayer> {
             child: IconButton(
               icon: const Icon(Icons.close, color: Colors.white, size: 24),
               onPressed: _close,
-              tooltip: 'Close',
+              tooltip: AppLocalizations.of(context).close,
             ),
           ),
           const Spacer(),
@@ -534,7 +537,7 @@ class _NativePlayerState extends State<NativePlayer> {
             child: IconButton(
               icon: const Icon(Icons.fast_forward, color: Colors.white, size: 24),
               onPressed: _jump80,
-              tooltip: 'Skip 80s',
+              tooltip: AppLocalizations.of(context).skip80,
             ),
           ),
           const SizedBox(width: 8),

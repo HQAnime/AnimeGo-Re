@@ -1,4 +1,5 @@
 import 'package:android_intent_plus/android_intent.dart';
+import 'package:animego/core/AppLocalizations.dart';
 import 'package:animego/core/Global.dart';
 import 'package:animego/core/Util.dart';
 import 'package:animego/core/model/BasicAnime.dart';
@@ -86,12 +87,13 @@ class _EpisodePageState extends State<EpisodePage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
         title: Text(
           info == null
-              ? 'Loading...'
-              : 'Episode ${info?.currentEpisode ?? '??'}',
+              ? l10n.loading
+              : l10n.episodeNumber(info?.currentEpisode ?? '??'),
         ),
       ),
       body: LoadingSwitcher(
@@ -109,7 +111,7 @@ class _EpisodePageState extends State<EpisodePage> {
             children: this.info != null
                 ? <Widget>[
                     Tooltip(
-                      message: 'Previous episode',
+                      message: l10n.previousEpisode,
                       child: IconButton(
                         onPressed: this.info?.prevEpisodeLink != null
                             ? () {
@@ -123,7 +125,7 @@ class _EpisodePageState extends State<EpisodePage> {
                       ),
                     ),
                     Tooltip(
-                      message: 'Next episode',
+                      message: l10n.nextEpisode,
                       child: IconButton(
                         onPressed: this.info?.nextEpisodeLink != null
                             ? () {
@@ -145,19 +147,20 @@ class _EpisodePageState extends State<EpisodePage> {
   }
 
   Widget renderBody() {
+    final l10n = AppLocalizations.of(context);
     if (this.info == null) {
       if (_failed) {
         return Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Text('Failed to load. Please try again.'),
+              Text(l10n.failedToLoad),
               const SizedBox(height: 8),
               FilledButton.icon(
                 onPressed: () =>
                     loadEpisodeInfo(widget.info?.link, widget.info?.name),
                 icon: const Icon(Icons.refresh),
-                label: const Text('Try again'),
+                label: Text(l10n.tryAgain),
               ),
             ],
           ),
@@ -171,19 +174,19 @@ class _EpisodePageState extends State<EpisodePage> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Text('Failed to load. Please try again.'),
+            Text(l10n.failedToLoad),
             const SizedBox(height: 8),
             FilledButton.icon(
               onPressed: () =>
                   loadEpisodeInfo(widget.info?.link, widget.info?.name),
               icon: const Icon(Icons.refresh),
-              label: const Text('Try again'),
+              label: Text(l10n.tryAgain),
             ),
           ],
         ),
       );
     } else {
-      final title = info?.animeName ?? info?.name ?? 'Episode';
+      final title = info?.animeName ?? info?.name ?? l10n.episode;
       return Center(
         child: SingleChildScrollView(
           child: Padding(
@@ -197,13 +200,13 @@ class _EpisodePageState extends State<EpisodePage> {
                     style: const TextStyle(fontWeight: FontWeight.w500),
                   ),
                   subtitle: Text(
-                    'Episode ${info?.currentEpisode ?? '??'}',
+                    l10n.episodeNumber(info?.currentEpisode ?? '??'),
                     textAlign: TextAlign.center,
                   ),
                 ),
                 buildWatchStatus(),
                 ListTile(
-                  title: Text('Server List', textAlign: TextAlign.center),
+                  title: Text(l10n.serverList, textAlign: TextAlign.center),
                   subtitle: Center(
                     child: Wrap(
                       alignment: WrapAlignment.center,
@@ -227,17 +230,18 @@ class _EpisodePageState extends State<EpisodePage> {
     return ValueListenableBuilder<int>(
       valueListenable: Global.historyNotifier,
       builder: (context, _, __) {
+        final l10n = AppLocalizations.of(context);
         final entry = global.watchEntryFor(info?.currentEpisodeLink);
         if (entry == null) return const SizedBox.shrink();
         if (entry.done) {
-          return const Padding(
-            padding: EdgeInsets.symmetric(vertical: 4),
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.check_circle, size: 18),
-                SizedBox(width: 6),
-                Text('Watched'),
+                const Icon(Icons.check_circle, size: 18),
+                const SizedBox(width: 6),
+                Text(l10n.watched),
               ],
             ),
           );
@@ -250,7 +254,7 @@ class _EpisodePageState extends State<EpisodePage> {
               children: [
                 const Icon(Icons.play_circle_outline, size: 18),
                 const SizedBox(width: 6),
-                Text('Resume at ${_formatSec(entry.positionSec)}'),
+                Text(l10n.resumeAt(_formatSec(entry.positionSec))),
               ],
             ),
           );
@@ -264,14 +268,16 @@ class _EpisodePageState extends State<EpisodePage> {
       Util.isAndroid() || NativeBridge.supportsDesktopWebView;
 
   List<Widget>? renderServerList() {
+    final l10n = AppLocalizations.of(context);
     return this.info?.servers.map((e) {
+      final title = e.title ?? l10n.unknown;
       final chip = Tooltip(
         message: _canOpenExternal
-            ? 'Watch on ${e.title} server (hold for other apps)'
-            : 'Watch on ${e.title} server',
+            ? l10n.watchOnServerHold(title)
+            : l10n.watchOnServer(title),
         child: ActionChip(
           onPressed: () => playServer(e),
-          label: Text(e.title ?? 'Unknown'),
+          label: Text(title),
         ),
       );
       if (!_canOpenExternal) {
@@ -302,37 +308,40 @@ class _EpisodePageState extends State<EpisodePage> {
   void _showPlayerChoice(VideoServer e, {required bool replace}) {
     showDialog(
       context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('Video playback', textAlign: TextAlign.center),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ElevatedButton(
-              onPressed: () {
-                Navigator.pop(c);
-                _openInApp(e, replace: replace);
-              },
-              child: const Text('Use built-in player'),
-            ),
-            const SizedBox(height: 8),
-            ElevatedButton(
-              onPressed: () {
-                Navigator.pop(c);
-                _openExternal(e, replace: replace);
-              },
-              child: const Text('Use other apps'),
-            ),
-            const Padding(
-              padding: EdgeInsets.only(top: 16.0),
-              child: Text(
-                'The built-in player blocks pop-ups and ads.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12),
+      builder: (c) {
+        final l10n = AppLocalizations.of(c);
+        return AlertDialog(
+          title: Text(l10n.videoPlayback, textAlign: TextAlign.center),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ElevatedButton(
+                onPressed: () {
+                  Navigator.pop(c);
+                  _openInApp(e, replace: replace);
+                },
+                child: Text(l10n.useBuiltInPlayer),
               ),
-            ),
-          ],
-        ),
-      ),
+              const SizedBox(height: 8),
+              ElevatedButton(
+                onPressed: () {
+                  Navigator.pop(c);
+                  _openExternal(e, replace: replace);
+                },
+                child: Text(l10n.useOtherApps),
+              ),
+              Padding(
+                padding: const EdgeInsets.only(top: 16.0),
+                child: Text(
+                  l10n.builtInBlocksAds,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 

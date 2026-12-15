@@ -1,3 +1,4 @@
+import 'package:animego/core/AppLocalizations.dart';
 import 'package:animego/core/model/AnimeInfo.dart';
 import 'package:flutter/material.dart';
 
@@ -12,11 +13,13 @@ class AnimeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = info.name ?? 'Unknown';
+    final l10n = AppLocalizations.of(context);
+    final name = info.name ?? l10n.unknown;
     final episode = info.episode;
+    final watch = l10n.watchButton(name, '');
     final tip = episode == null || episode.isEmpty
-        ? 'Watch $name'
-        : 'Watch $name\n$episode';
+        ? watch
+        : '$watch\n$episode';
     return Tooltip(
       message: tip,
       child: Column(
@@ -50,7 +53,7 @@ class AnimeCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(top: 8.0),
             child: Text(
-              info.name ?? 'Unknown',
+              info.name ?? l10n.unknown,
               textAlign: TextAlign.center,
               style: TextStyle(fontWeight: FontWeight.w500),
               maxLines: 2,

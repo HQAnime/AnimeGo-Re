@@ -11,6 +11,7 @@ import 'package:animego/ui/page/AnimeDetailPage.dart';
 import 'package:animego/ui/widget/SearchAnimeButton.dart';
 import 'package:animego/ui/widget/detail/EpisodeButtonList.dart';
 import 'package:animego/ui/widget/detail/EpisodeSectionChips.dart';
+import 'package:animego/core/AppLocalizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -62,6 +63,8 @@ void main() {
       (tester) async {
     await tester.pumpWidget(
       MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: EpisodeSectionChips(
             labels: const ['1', '1 - 1000'],
@@ -100,6 +103,8 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
         home: AnimeDetailPage(
           info: AnimeInfo.create(
             name: 'Case Closed',
@@ -152,6 +157,8 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
         home: AnimeDetailPage(
           info: AnimeInfo.create(
             name: 'Case Closed',
@@ -178,6 +185,8 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
         home: AnimeDetailPage(
           info: AnimeInfo.create(name: 'Case Closed', link: '258', detailed: true),
         ),
@@ -207,6 +216,8 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
         home: AnimeDetailPage(
           info: AnimeInfo.create(name: 'Case Closed', link: '258', detailed: true),
         ),
@@ -227,6 +238,8 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
         home: AnimeDetailPage(
           info: AnimeInfo.create(name: 'Case Closed', link: '258', detailed: true),
         ),
@@ -252,6 +265,8 @@ void main() {
     );
     await tester.pumpWidget(
       MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
         theme: ThemeData(useMaterial3: true, colorScheme: scheme),
         home: Scaffold(
           body: EpisodeButtonList(
@@ -272,6 +287,8 @@ void main() {
   testWidgets('search shortcuts are Google and ChatGPT only', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(body: SearchAnimeButton(name: 'Frieren')),
       ),
     );

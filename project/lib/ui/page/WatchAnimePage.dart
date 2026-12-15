@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:animego/core/AppLocalizations.dart';
 import 'package:animego/core/Util.dart';
 import 'package:animego/core/model/VideoServer.dart';
 import 'package:animego/core/native/NativeBridge.dart';
@@ -229,12 +230,13 @@ class _WatchAnimePageState extends State<WatchAnimePage> {
   }
 
   Widget _buildDesktopWebView() {
+    final l10n = AppLocalizations.of(context);
     final link = widget.video.link;
-    final title = widget.video.episodeName ?? widget.video.title ?? 'Playback';
+    final title =
+        widget.video.episodeName ?? widget.video.title ?? l10n.playback;
     final message = _desktopError == 'missing'
-        ? 'The built-in player needs Microsoft Edge WebView2 Runtime. '
-            'Install it, or open this server in your browser.'
-        : 'Could not open the built-in player window.';
+        ? l10n.webView2Missing
+        : l10n.couldNotOpenPlayerWindow;
 
     return Scaffold(
       appBar: AppBar(title: Text(title)),
@@ -247,7 +249,7 @@ class _WatchAnimePageState extends State<WatchAnimePage> {
               if (_openingDesktop) ...[
                 const CircularProgressIndicator(),
                 const SizedBox(height: 12),
-                const Text('Opening player window...'),
+                Text(l10n.openingPlayerWindow),
               ] else ...[
                 Icon(
                   _desktopOpened
@@ -257,19 +259,19 @@ class _WatchAnimePageState extends State<WatchAnimePage> {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  _desktopOpened ? 'Playing in the player window' : message,
+                  _desktopOpened ? l10n.playingInPlayerWindow : message,
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 16),
                 FilledButton.icon(
                   icon: const Icon(Icons.refresh),
-                  label: Text(_desktopOpened ? 'Open again' : 'Try again'),
+                  label: Text(_desktopOpened ? l10n.openAgain : l10n.tryAgain),
                   onPressed: _openDesktopPlayer,
                 ),
                 const SizedBox(height: 8),
                 TextButton.icon(
                   icon: const Icon(Icons.open_in_new),
-                  label: const Text('Open in browser'),
+                  label: Text(l10n.openInBrowser),
                   onPressed: link == null || link.isEmpty
                       ? null
                       : () => launchUrlString(link),
@@ -285,9 +287,10 @@ class _WatchAnimePageState extends State<WatchAnimePage> {
   /// Embed pages need a WebView. On desktop there is no implementation, so
   /// hand the link to the system browser instead of crashing.
   Widget _buildNoWebView() {
+    final l10n = AppLocalizations.of(context);
     final link = widget.video.link;
     return Scaffold(
-      appBar: AppBar(title: Text(widget.video.title ?? 'Playback')),
+      appBar: AppBar(title: Text(widget.video.title ?? l10n.playback)),
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -296,16 +299,14 @@ class _WatchAnimePageState extends State<WatchAnimePage> {
             children: [
               const Icon(Icons.open_in_browser, size: 48),
               const SizedBox(height: 12),
-              const Text(
-                'This server is an embed page and needs a WebView, which is '
-                'not available on this platform. Open it in your browser '
-                'instead.',
+              Text(
+                l10n.noWebViewMessage,
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 16),
               FilledButton.icon(
                 icon: const Icon(Icons.open_in_new),
-                label: const Text('Open in browser'),
+                label: Text(l10n.openInBrowser),
                 onPressed: link == null || link.isEmpty
                     ? null
                     : () => launchUrlString(link),

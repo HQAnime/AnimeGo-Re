@@ -3,6 +3,7 @@ import 'package:animego/core/source/SourceManager.dart';
 import 'package:animego/ui/page/HomeShell.dart';
 import 'package:animego/ui/page/MorePage.dart';
 import 'package:animego/ui/page/ListPage.dart';
+import 'package:animego/core/AppLocalizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -49,7 +50,9 @@ void main() {
     await _useFakeSource();
     _setWidth(tester, 400);
 
-    await tester.pumpWidget(const MaterialApp(home: HomeShell()));
+    await tester.pumpWidget(const MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,home: HomeShell()));
     await tester.pump();
 
     expect(find.byType(NavigationBar), findsOneWidget);
@@ -69,7 +72,9 @@ void main() {
     await _useFakeSource();
     _setWidth(tester, 1200);
 
-    await tester.pumpWidget(const MaterialApp(home: HomeShell()));
+    await tester.pumpWidget(const MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,home: HomeShell()));
     await tester.pump();
 
     expect(find.byType(NavigationRail), findsOneWidget);
@@ -80,7 +85,9 @@ void main() {
     await _useFakeSource();
     _setWidth(tester, 400);
 
-    await tester.pumpWidget(const MaterialApp(home: HomeShell()));
+    await tester.pumpWidget(const MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,home: HomeShell()));
     await tester.pump();
 
     final bar = find.byType(NavigationBar);
@@ -94,7 +101,9 @@ void main() {
   });
 
   testWidgets('More lists favourites, torrents and settings', (tester) async {
-    await tester.pumpWidget(const MaterialApp(home: MorePage()));
+    await tester.pumpWidget(const MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,home: MorePage()));
 
     expect(find.text('Favourites'), findsOneWidget);
     expect(find.text('Nyaa Torrents'), findsOneWidget);
@@ -104,7 +113,9 @@ void main() {
   testWidgets('List shows browse shortcuts before a query', (tester) async {
     await _useFakeSource();
 
-    await tester.pumpWidget(const MaterialApp(home: ListPage()));
+    await tester.pumpWidget(const MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,home: ListPage()));
     await tester.pump();
 
     expect(find.text('Seasonal'), findsOneWidget);
@@ -122,7 +133,9 @@ void main() {
     await SourceManager().select('fake');
     _setWidth(tester, 400);
 
-    await tester.pumpWidget(const MaterialApp(home: ListPage()));
+    await tester.pumpWidget(const MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,home: ListPage()));
     await tester.pump();
 
     await tester.enterText(find.byKey(const Key('list-search')), 'Ghost');

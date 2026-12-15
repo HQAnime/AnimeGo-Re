@@ -7,6 +7,7 @@ import 'package:animego/ui/page/HomeShell.dart';
 import 'package:animego/ui/widget/AnimeGrid.dart';
 import 'package:animego/ui/widget/AppInputHandler.dart';
 import 'package:animego/ui/widget/FocusOutline.dart';
+import 'package:animego/core/AppLocalizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -42,6 +43,8 @@ Widget _app(
 }) {
   final key = navigatorKey ?? GlobalKey<NavigatorState>();
   return MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
     navigatorKey: key,
     builder: (context, child) => AppInputHandler(
       navigatorKey: key,

@@ -2,6 +2,7 @@ import 'package:animego/core/Global.dart';
 import 'package:animego/core/source/SourceManager.dart';
 import 'package:animego/ui/page/Settings.dart';
 import 'package:animego/ui/widget/AppInputHandler.dart';
+import 'package:animego/core/AppLocalizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +13,8 @@ import '../source/fake_source.dart';
 Widget _app(Widget home) {
   final key = GlobalKey<NavigatorState>();
   return MaterialApp(
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
     navigatorKey: key,
     builder: (context, child) => AppInputHandler(
       navigatorKey: key,

@@ -1,0 +1,166 @@
+{
+  "@@locale": "en",
+  "loading": "Loading...",
+  "unknown": "Unknown",
+  "error": "Error",
+  "tryAgain": "Try again",
+  "close": "Close",
+  "cancel": "Cancel",
+  "save": "Save",
+  "back": "Back",
+  "forward": "Forward",
+  "home": "Home",
+  "reload": "Reload",
+  "portrait": "Portrait",
+  "landscape": "Landscape",
+  "play": "Play",
+  "pause": "Pause",
+  "skip80": "Skip 80s",
+  "latest": "Latest",
+  "schedule": "Schedule",
+  "search": "Search",
+  "history": "History",
+  "more": "More",
+  "versionTitle": "Version {version}",
+  "@versionTitle": {
+    "placeholders": {
+      "version": {"type": "String"}
+    }
+  },
+  "updateContentFallback": "Something went wrong...",
+  "updateNowAndroid": "Update now (Android only)",
+  "updateUpToDate": "Up to date",
+  "usingLatestVersion": "You are using the latest version.",
+  "searchPastAnime": "Search past anime",
+  "clearSearch": "Clear search",
+  "seasonal": "Seasonal",
+  "seasonalSubtitle": "Currently airing and recent seasons",
+  "movie": "Movie",
+  "movieSubtitle": "Anime films",
+  "popular": "Popular",
+  "popularSubtitle": "Most watched on this source",
+  "genres": "Genres",
+  "searchAnime": "Search anime",
+  "favourites": "Favourites",
+  "favouritesSubtitle": "Anime you saved",
+  "nyaaTorrents": "Nyaa Torrents",
+  "nyaaSubtitle": "Browse releases by seeders",
+  "settings": "Settings",
+  "settingsSubtitle": "Source domain, appearance, updates",
+  "favouriteAnime": "Favourite Anime",
+  "watchHistory": "Watch History",
+  "noAnimeFound": "No anime found",
+  "torrentUnavailable": "Torrent source is not available",
+  "scheduleLoadFailed": "Could not load the schedule",
+  "nothingAiring": "Nothing airing on this day",
+  "weekdayNames": "Mon|Tue|Wed|Thu|Fri|Sat|Sun",
+  "couldNotLoadAnime": "Could not load this anime",
+  "noEpisodes": "No episodes found",
+  "summary": "Summary",
+  "noSummary": "No summary",
+  "episodeList": "Episode List",
+  "released": "Released",
+  "episodeCountLabel": "Episode",
+  "episode": "Episode",
+  "episodeNumber": "Episode {number}",
+  "@episodeNumber": {
+    "placeholders": {
+      "number": {"type": "String"}
+    }
+  },
+  "watchButton": "Watch {label}{time}",
+  "@watchButton": {
+    "placeholders": {
+      "label": {"type": "String"},
+      "time": {"type": "String"}
+    }
+  },
+  "rewatchButton": "Rewatch {label}{time}",
+  "@rewatchButton": {
+    "placeholders": {
+      "label": {"type": "String"},
+      "time": {"type": "String"}
+    }
+  },
+  "continueButton": "Continue {label}{time}",
+  "@continueButton": {
+    "placeholders": {
+      "label": {"type": "String"},
+      "time": {"type": "String"}
+    }
+  },
+  "previousEpisode": "Previous episode",
+  "nextEpisode": "Next episode",
+  "failedToLoad": "Failed to load. Please try again.",
+  "serverList": "Server List",
+  "watched": "Watched",
+  "resumeAt": "Resume at {time}",
+  "@resumeAt": {
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
+  "watchOnServer": "Watch on {server} server",
+  "@watchOnServer": {
+    "placeholders": {
+      "server": {"type": "String"}
+    }
+  },
+  "watchOnServerHold": "Watch on {server} server (hold for other apps)",
+  "@watchOnServerHold": {
+    "placeholders": {
+      "server": {"type": "String"}
+    }
+  },
+  "videoPlayback": "Video playback",
+  "useBuiltInPlayer": "Use built-in player",
+  "useOtherApps": "Use other apps",
+  "builtInBlocksAds": "The built-in player blocks pop-ups and ads.",
+  "playback": "Playback",
+  "openingPlayerWindow": "Opening player window...",
+  "webView2Missing": "The built-in player needs Microsoft Edge WebView2 Runtime. Install it, or open this server in your browser.",
+  "couldNotOpenPlayerWindow": "Could not open the built-in player window.",
+  "playingInPlayerWindow": "Playing in the player window",
+  "openAgain": "Open again",
+  "openInBrowser": "Open in browser",
+  "noWebViewMessage": "This server is an embed page and needs a WebView, which is not available on this platform. Open it in your browser instead.",
+  "switchSource": "Switch source",
+  "accessVerified": "Access verified",
+  "verificationFailed": "Verification failed",
+  "nothingFound": "Nothing was found. Try loading it again.\nDouble-check the source and website link in Settings as well.",
+  "verifySiteAccess": "Verify site access",
+  "verifySiteAccessSubtitle": "Open the browser check if this source fails to load",
+  "openWithTorrentApp": "Open with torrent app",
+  "copyMagnetLink": "Copy magnet link",
+  "language": "Language",
+  "systemDefault": "System default",
+  "websiteDomain": "Website domain",
+  "hideDub": "Hide Dub",
+  "hideDubSubtitle": "Hide all dub anime if you prefer sub",
+  "askPlayerChoice": "Ask which player to use",
+  "askPlayerChoiceSubtitle": "Show built-in vs other apps prompt on Android",
+  "textSize": "Text size",
+  "forceDarkMode": "Force dark mode",
+  "forceDarkModeSubtitle": "Stay dark even when the system is light",
+  "feedback": "Feedback",
+  "feedbackSubtitle": "Send an email to the developer",
+  "shareAnimeGo": "Share AnimeGo",
+  "shareAnimeGoSubtitle": "Share to your friends if you like AnimeGo",
+  "sourceCode": "Source code",
+  "licenses": "Licenses",
+  "licensesSubtitle": "Check all open source licenses",
+  "checkForUpdate": "Check for updates",
+  "domainDialogTitle": "{name} domain",
+  "@domainDialogTitle": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "appLegalese": "An unofficial anime streaming app",
+  "chatGptPrompt": "Tell me about the anime \"{name}\". Identify its genres and original release year, and whether it is based on a manga, light novel, game, or another work, or is an original anime. Give a short spoiler-free story summary so I can decide whether it suits me. Reply in English. If details are uncertain, say so.",
+  "@chatGptPrompt": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  }
+}

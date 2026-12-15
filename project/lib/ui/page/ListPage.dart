@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:animego/core/AppLocalizations.dart';
 import 'package:animego/core/model/AnimeInfo.dart';
 import 'package:animego/core/source/AnimeSource.dart';
 import 'package:animego/core/source/SourceManager.dart';
@@ -89,10 +90,11 @@ class _ListPageState extends State<ListPage> {
     return ValueListenableBuilder<String>(
       valueListenable: SourceManager.activeNotifier,
       builder: (context, activeId, _) {
+        final l10n = AppLocalizations.of(context);
         final source = SourceManager().active;
         return Scaffold(
           appBar: AppBar(
-            title: const Text('Search'),
+            title: Text(l10n.search),
             actions: const [
               SourcePickerButton(),
               SizedBox(width: 8),
@@ -105,6 +107,7 @@ class _ListPageState extends State<ListPage> {
   }
 
   Widget _buildSearchBox() {
+    final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 6),
@@ -115,7 +118,7 @@ class _ListPageState extends State<ListPage> {
         textInputAction: TextInputAction.search,
         style: Theme.of(context).textTheme.bodyLarge,
         decoration: InputDecoration(
-          hintText: 'Search past anime',
+          hintText: l10n.searchPastAnime,
           hintStyle: TextStyle(color: scheme.onSurfaceVariant),
           prefixIcon: Icon(Icons.search, color: scheme.onSurfaceVariant),
           suffixIcon: ValueListenableBuilder<TextEditingValue>(
@@ -123,7 +126,7 @@ class _ListPageState extends State<ListPage> {
             builder: (context, value, _) => value.text.isEmpty
                 ? const SizedBox.shrink()
                 : IconButton(
-                    tooltip: 'Clear search',
+                    tooltip: l10n.clearSearch,
                     icon: const Icon(Icons.clear),
                     onPressed: _clear,
                   ),
@@ -165,6 +168,7 @@ class _ListPageState extends State<ListPage> {
       );
     }
 
+    final l10n = AppLocalizations.of(context);
     return Column(
       children: [
         _buildSearchBox(),
@@ -173,25 +177,25 @@ class _ListPageState extends State<ListPage> {
             children: [
               ListTile(
                 leading: const Icon(Icons.fiber_new),
-                title: const Text('Seasonal'),
-                subtitle: const Text('Currently airing and recent seasons'),
+                title: Text(l10n.seasonal),
+                subtitle: Text(l10n.seasonalSubtitle),
                 onTap: () => _open(const SeasonalAnime()),
               ),
               ListTile(
                 leading: const Icon(Icons.movie),
-                title: const Text('Movie'),
-                subtitle: const Text('Anime films'),
+                title: Text(l10n.movie),
+                subtitle: Text(l10n.movieSubtitle),
                 onTap: () => _open(const Movie()),
               ),
               ListTile(
                 leading: const Icon(Icons.label),
-                title: const Text('Popular'),
-                subtitle: const Text('Most watched on this source'),
+                title: Text(l10n.popular),
+                subtitle: Text(l10n.popularSubtitle),
                 onTap: () => _open(const PopularAnime()),
               ),
               ExpansionTile(
                 leading: const Icon(Icons.list),
-                title: const Text('Genres'),
+                title: Text(l10n.genres),
                 children: const [GenreList()],
               ),
             ],

@@ -1,3 +1,4 @@
+import 'package:animego/core/AppLocalizations.dart';
 import 'package:animego/ui/page/Favourite.dart';
 import 'package:animego/ui/page/NyaaPage.dart';
 import 'package:animego/ui/page/Settings.dart';
@@ -14,28 +15,29 @@ class MorePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('More')),
+      appBar: AppBar(title: Text(l10n.more)),
       body: ListView(
         children: [
           ListTile(
             leading: const Icon(Icons.favorite),
-            title: const Text('Favourites'),
-            subtitle: const Text('Anime you saved'),
-            onTap: () => _open(context, Favourite()),
+            title: Text(l10n.favourites),
+            subtitle: Text(l10n.favouritesSubtitle),
+            onTap: () => _open(context, const Favourite()),
           ),
           ListTile(
             leading: const Icon(Icons.download_outlined),
-            title: const Text('Nyaa Torrents'),
-            subtitle: const Text('Browse releases by seeders'),
+            title: Text(l10n.nyaaTorrents),
+            subtitle: Text(l10n.nyaaSubtitle),
             onTap: () => _open(context, const NyaaPage()),
           ),
           const Divider(),
           ListTile(
             leading: const Icon(Icons.settings),
-            title: const Text('Settings'),
-            subtitle: const Text('Source domain, appearance, updates'),
-            onTap: () => _open(context, Settings()),
+            title: Text(l10n.settings),
+            subtitle: Text(l10n.settingsSubtitle),
+            onTap: () => _open(context, const Settings()),
           ),
         ],
       ),

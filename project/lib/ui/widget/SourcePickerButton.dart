@@ -1,3 +1,4 @@
+import 'package:animego/core/AppLocalizations.dart';
 import 'package:animego/core/Util.dart';
 import 'package:animego/core/source/AnimeSource.dart';
 import 'package:animego/core/source/SourceManager.dart';
@@ -24,7 +25,7 @@ class SourcePickerButton extends StatelessWidget {
             .toList(growable: false);
 
         return PopupMenuButton<String>(
-          tooltip: 'Switch source',
+          tooltip: AppLocalizations.of(context).switchSource,
           initialValue: active.id,
           onSelected: (id) => manager.select(id),
           itemBuilder: (context) => choices
