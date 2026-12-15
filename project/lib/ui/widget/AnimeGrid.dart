@@ -17,10 +17,16 @@ class AnimeGrid extends StatefulWidget {
   const AnimeGrid({
     Key? key,
     required this.loadPage,
+    this.torrent = false,
   }) : super(key: key);
 
   /// Loads a single page of anime from the active source.
   final Future<List<AnimeInfo>> Function(int page) loadPage;
+
+  /// Render as release rows and hand taps to the magnet sheet, even when the
+  /// active source is a streaming one (the Nyaa page is reached without
+  /// switching the active source).
+  final bool torrent;
 
   @override
   _AnimeGridState createState() => _AnimeGridState();
@@ -28,6 +34,9 @@ class AnimeGrid extends StatefulWidget {
 
 class _AnimeGridState extends State<AnimeGrid> {
   final global = Global();
+
+  bool get _isTorrent =>
+      widget.torrent || SourceManager().active.kind == SourceKind.torrent;
 
   bool loading = true;
   List<AnimeInfo> list = [];
@@ -144,7 +153,7 @@ class _AnimeGridState extends State<AnimeGrid> {
   /// Open a browse/search result: torrents hand off to the magnet sheet,
   /// streaming anime open the detail or episode page.
   void _open(AnimeInfo info) {
-    if (SourceManager().active.kind == SourceKind.torrent) {
+    if (_isTorrent) {
       showTorrentSheet(context, info);
       return;
     }
@@ -199,8 +208,7 @@ class _AnimeGridState extends State<AnimeGrid> {
                     final textOffset = 70 * scale;
                     final ratio = imageWidth / (imageWidth / 0.7 + textOffset);
                     final length = this.list.length;
-                    final isTorrent =
-                        SourceManager().active.kind == SourceKind.torrent;
+                    final isTorrent = _isTorrent;
 
                     return length > 0
                         ? (isTorrent

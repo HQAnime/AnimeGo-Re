@@ -12,7 +12,8 @@ class RequestService {
     required this.baseUrl,
     this.extraHeaders = const {},
     this.timeout = const Duration(seconds: 20),
-  });
+    http.Client? client,
+  }) : _client = client ?? http.Client();
 
   /// The source this service belongs to, used to look up its cookie.
   final String sourceId;
@@ -24,6 +25,9 @@ class RequestService {
   final Map<String, String> extraHeaders;
 
   final Duration timeout;
+
+  /// Injectable so tests can stub responses without touching the network.
+  final http.Client _client;
 
   Future<Map<String, String>> _headers(Map<String, String>? headers) async {
     final cookie = await CookieStore().cookieFor(sourceId);
@@ -52,7 +56,7 @@ class RequestService {
     Map<String, String>? headers,
   }) async {
     try {
-      return await http
+      return await _client
           .get(Uri.parse(resolve(path)), headers: await _headers(headers))
           .timeout(timeout);
     } catch (e) {
@@ -68,7 +72,7 @@ class RequestService {
     Encoding? encoding,
   }) async {
     try {
-      return await http
+      return await _client
           .post(
             Uri.parse(resolve(path)),
             headers: await _headers(headers),

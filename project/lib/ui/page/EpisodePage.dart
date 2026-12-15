@@ -36,16 +36,19 @@ class _EpisodePageState extends State<EpisodePage>
   @override
   void initState() {
     super.initState();
-    this.loadEpisodeInfo(widget.info?.link);
+    this.loadEpisodeInfo(widget.info?.link, widget.info?.name);
   }
 
-  void loadEpisodeInfo(String? link) {
+  /// [name] is the label the caller had, e.g. `03` from the episode list. It
+  /// is passed through because sources use it for the app bar title; dropping
+  /// it made giriGiri fall back to digits scraped out of the video filename.
+  void loadEpisodeInfo(String? link, String? name) {
     setState(() {
       info = null;
     });
 
     final parser = SourceManager().active;
-    parser.episode(BasicAnime(null, link)).then((info) {
+    parser.episode(BasicAnime(name, link)).then((info) {
       setState(() {
         this.info = info;
         this.fomattedName =
@@ -85,6 +88,9 @@ class _EpisodePageState extends State<EpisodePage>
                             ? () {
                                 this.loadEpisodeInfo(
                                   this.info?.prevEpisodeLink,
+                                  // Keep the label so the app bar still has
+                                  // something to read while it loads.
+                                  fomattedName,
                                 );
                               }
                             : null,
@@ -99,6 +105,7 @@ class _EpisodePageState extends State<EpisodePage>
                             ? () {
                                 this.loadEpisodeInfo(
                                   this.info?.nextEpisodeLink,
+                                  fomattedName,
                                 );
                               }
                             : null,
@@ -286,15 +293,19 @@ class _EpisodePageState extends State<EpisodePage>
   /// Save this episode to watch history. The position starts at zero because
   /// the WebView player does not report one yet; the entry still groups and
   /// remembers which episode you last opened.
+  ///
+  /// The native player writes its own entry against the same [link] once it
+  /// knows a real position, replacing this placeholder.
   void _addToHistory() {
     final link = info?.currentEpisodeLink;
     if (link == null) return;
 
     global.saveWatchEntry(WatchEntry(
       episodeLink: link,
-      episodeName: info?.episodeName ?? 'Unknown',
+      episodeName: info!.episodeName,
+      // The show title, not the episode label that [name] carries.
       animeLink: info?.link,
-      animeName: info?.name,
+      animeName: info?.animeName ?? info?.name,
       done: true,
     ));
   }

@@ -66,6 +66,22 @@ class WatchEntry {
     return stripped.isEmpty ? null : stripped;
   }
 
+  /// The episode number out of a title like `[02] SAO`, or the whole string
+  /// when it carries no leading number.
+  ///
+  /// Reopening from history has to hand back the number, not the finished
+  /// title: a source that rebuilds its own title from what it is given wrapped
+  /// it again into `[[02] SAO] SAO`.
+  static String? episodeNumber(String episodeTitle) {
+    final match = _leadingEpisodeNumber.firstMatch(episodeTitle);
+    if (match == null) return episodeTitle;
+
+    // The bracketed run itself, with the brackets taken off.
+    final bracketed = match.group(0)!;
+    final number = RegExp(r'[\d.]+').firstMatch(bracketed)?.group(0);
+    return number ?? episodeTitle;
+  }
+
   Map<String, dynamic> toJson() => {
         'episodeLink': episodeLink,
         'episodeName': episodeName,

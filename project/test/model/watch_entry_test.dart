@@ -63,6 +63,36 @@ void main() {
     });
   });
 
+  group('episodeNumber', () {
+    test('takes the number out of a finished title', () {
+      expect(WatchEntry.episodeNumber('[02] SAO'), '02');
+    });
+
+    test('handles a title with no brackets at all', () {
+      expect(WatchEntry.episodeNumber('SAO'), 'SAO');
+    });
+
+    test('handles decimal episode numbers', () {
+      expect(WatchEntry.episodeNumber('[10.5] One Piece'), '10.5');
+    });
+
+    // This is the bug: reopening from history handed the finished title back
+    // as if it were an episode number, and the source wrapped it again. The
+    // loop below is that round trip repeated, which is what made the doubling.
+    test('survives being fed its own output', () {
+      var title = '[02] SAO';
+
+      for (var i = 0; i < 5; i++) {
+        // History hands back the number, not the whole title.
+        final label = WatchEntry.episodeNumber(title);
+        // The source rebuilds a title from it.
+        title = '[$label] SAO';
+      }
+
+      expect(title, '[02] SAO');
+    });
+  });
+
   group('groupWatchHistory', () {
     test('keeps episodes of the same show together', () {
       final groups = groupWatchHistory([

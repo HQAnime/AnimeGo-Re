@@ -29,6 +29,16 @@ class Util {
 
   static bool isWeb() => kIsWeb;
 
+  /// Whether webview_flutter has a working implementation on this platform.
+  ///
+  /// Only Android and iOS are wired up in this project. Windows has no
+  /// webview_flutter plugin, so building a WebView there throws before it
+  /// shows anything.
+  static bool supportsWebView() {
+    if (kIsWeb) return false;
+    return Platform.isAndroid || Platform.isIOS;
+  }
+
   /// From https://stackoverflow.com/a/53912090
   bool isTablet() {
     var size = MediaQuery.of(context).size;

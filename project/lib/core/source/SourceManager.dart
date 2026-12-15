@@ -1,3 +1,4 @@
+import 'package:animego/core/Util.dart';
 import 'package:animego/core/model/AnimeDetailedInfo.dart';
 import 'package:animego/core/model/BasicAnime.dart';
 import 'package:animego/core/source/AnimeSource.dart';
@@ -35,6 +36,21 @@ class SourceManager {
 
   AnimeSource? byId(String id) => _sources[id];
 
+  /// WebView-only sources cannot run where webview_flutter is unavailable.
+  bool _supportedHere(AnimeSource source) =>
+      !source.isWebView || Util.supportsWebView();
+
+  /// First streaming source usable on this platform, used as the fallback
+  /// when the saved one is a WebView source on desktop.
+  AnimeSource? _firstUsable() {
+    for (final source in _sources.values) {
+      if (source.kind == SourceKind.torrent) continue;
+      if (!_supportedHere(source)) continue;
+      return source;
+    }
+    return _sources.isEmpty ? null : _sources.values.first;
+  }
+
   void register(AnimeSource source) {
     _sources[source.id] = source;
   }
@@ -58,17 +74,23 @@ class SourceManager {
     }
 
     final saved = prefs.getString(prefsKey);
-    if (saved != null && _sources.containsKey(saved)) {
+    final savedSource = saved == null ? null : _sources[saved];
+    if (savedSource != null && _supportedHere(savedSource)) {
       _activeId = saved;
     } else {
-      _activeId = _sources.keys.first;
+      // The saved source may be a WebView-only one from a desktop install
+      // where WebViews are not available. Fall back to the first streaming
+      // source that actually works here.
+      _activeId = _firstUsable()?.id ?? _sources.keys.first;
     }
     activeNotifier.value = _activeId!;
   }
 
   /// Change the active source and persist the choice.
   Future<void> select(String id) async {
-    if (!_sources.containsKey(id) || id == _activeId) return;
+    final source = _sources[id];
+    if (source == null || id == _activeId) return;
+    if (!_supportedHere(source)) return;
     _activeId = id;
     activeNotifier.value = id;
     final prefs = await SharedPreferences.getInstance();

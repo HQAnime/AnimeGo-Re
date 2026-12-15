@@ -78,7 +78,10 @@ class _HistoryState extends State<History> {
         Navigator.push(
           context,
           MaterialPageRoute(builder: (c) => EpisodePage(info: BasicAnime(
-            entry.episodeName,
+            // The episode number, not the finished title. [episodeName] reads
+            // `[02] SAO`, and a source that rebuilds its own title from what it
+            // is handed wrapped it again into `[[02] SAO] SAO`.
+            WatchEntry.episodeNumber(entry.episodeName),
             entry.episodeLink,
           ))),
         );

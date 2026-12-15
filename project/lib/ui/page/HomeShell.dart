@@ -1,34 +1,32 @@
-import 'package:animego/core/Util.dart';
-import 'package:animego/core/source/AnimeSource.dart';
-import 'package:animego/core/source/SourceManager.dart';
-import 'package:animego/ui/page/LastestAnime.dart';
-import 'package:animego/ui/page/SearchAnime.dart';
-import 'package:animego/ui/page/WebSourcePage.dart';
-import 'package:animego/ui/widget/AnimeGrid.dart';
+import 'package:animego/ui/page/History.dart';
+import 'package:animego/ui/page/LatestPage.dart';
+import 'package:animego/ui/page/ListPage.dart';
+import 'package:animego/ui/page/MorePage.dart';
+import 'package:animego/ui/page/SchedulePage.dart';
 import 'package:flutter/material.dart';
 
-/// A single source destination in the bottom navigation.
+/// A single destination in the adaptive navigation.
 class _TabSpec {
   const _TabSpec({
-    required this.id,
     required this.label,
     required this.icon,
     required this.selectedIcon,
+    required this.page,
   });
 
-  final String id;
   final String label;
   final IconData icon;
   final IconData selectedIcon;
+  final Widget page;
 }
 
-/// The mobile home: one tab per content source.
+/// The home: content first, source second.
 ///
-/// Phones use a bottom [NavigationBar]; tablets/large screens use a
-/// [NavigationRail]. Tapping a tab switches [SourceManager]'s active source, so
-/// the rest of the app (History, Favourites, detail pages) keeps working
-/// unchanged. HiAnime keeps the original native UI; the web sources embed their
-/// site and Nyaa shows a torrent list.
+/// Five destinations: Latest episodes, the weekly Schedule, List to search
+/// past anime, History to resume, and More for the extras (torrents,
+/// favourites, settings). Phones get a bottom [NavigationBar], tablets and
+/// desktops get a [NavigationRail]. All destinations stay alive in an
+/// [IndexedStack] so switching never refetches a page.
 class HomeShell extends StatefulWidget {
   const HomeShell({Key? key}) : super(key: key);
 
@@ -39,54 +37,55 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   static const _tabs = <_TabSpec>[
     _TabSpec(
-      id: 'hianime',
-      label: 'HiAnime',
-      icon: Icons.play_circle_outline,
-      selectedIcon: Icons.play_circle,
+      label: 'Latest',
+      icon: Icons.new_releases_outlined,
+      selectedIcon: Icons.new_releases,
+      page: LatestPage(),
     ),
     _TabSpec(
-      id: 'aniwatch',
-      label: 'AniWatch',
-      icon: Icons.language_outlined,
-      selectedIcon: Icons.language,
+      label: 'Schedule',
+      icon: Icons.calendar_today_outlined,
+      selectedIcon: Icons.calendar_today,
+      page: SchedulePage(),
     ),
     _TabSpec(
-      id: 'miruro',
-      label: 'Miruro',
-      icon: Icons.explore_outlined,
-      selectedIcon: Icons.explore,
+      label: 'List',
+      icon: Icons.list_alt_outlined,
+      selectedIcon: Icons.list_alt,
+      page: ListPage(),
     ),
     _TabSpec(
-      id: 'nyaa',
-      label: 'Nyaa',
-      icon: Icons.download_outlined,
-      selectedIcon: Icons.download,
+      label: 'History',
+      icon: Icons.history_outlined,
+      selectedIcon: Icons.history,
+      page: History(showAppBar: true),
     ),
     _TabSpec(
-      id: 'girigiri',
-      label: 'giriGiri',
-      icon: Icons.auto_awesome_outlined,
-      selectedIcon: Icons.auto_awesome,
+      label: 'More',
+      icon: Icons.more_horiz_outlined,
+      selectedIcon: Icons.more_horiz,
+      page: MorePage(),
     ),
   ];
 
-  int get _index {
-    final active = SourceManager().activeId;
-    final index = _tabs.indexWhere((tab) => tab.id == active);
-    return index < 0 ? 0 : index;
-  }
+  int _index = 0;
 
   @override
   Widget build(BuildContext context) {
-    final index = _index;
-    if (Util(context).isTablet()) {
+    final wide = MediaQuery.of(context).size.width >= 720;
+    final body = IndexedStack(
+      index: _index,
+      children: _tabs.map((tab) => tab.page).toList(growable: false),
+    );
+
+    if (wide) {
       return Scaffold(
         body: Row(
           children: <Widget>[
             SafeArea(
               right: false,
               child: NavigationRail(
-                selectedIndex: index,
+                selectedIndex: _index,
                 onDestinationSelected: _select,
                 labelType: NavigationRailLabelType.all,
                 destinations: _tabs
@@ -101,16 +100,16 @@ class _HomeShellState extends State<HomeShell> {
               ),
             ),
             const VerticalDivider(width: 1),
-            Expanded(child: _buildTab(_tabs[index].id)),
+            Expanded(child: body),
           ],
         ),
       );
     }
 
     return Scaffold(
-      body: _buildTab(_tabs[index].id),
+      body: body,
       bottomNavigationBar: NavigationBar(
-        selectedIndex: index,
+        selectedIndex: _index,
         onDestinationSelected: _select,
         destinations: _tabs
             .map(
@@ -127,64 +126,6 @@ class _HomeShellState extends State<HomeShell> {
 
   void _select(int selected) {
     if (selected == _index) return;
-    SourceManager().select(_tabs[selected].id).then((_) {
-      if (mounted) setState(() {});
-    });
-  }
-
-  Widget _buildTab(String id) {
-    switch (id) {
-      // Both are scraped natively, so they get the grid rather than a WebView.
-      case 'hianime':
-      case 'girigiri':
-        return const LastestAnime();
-      case 'nyaa':
-        return const _NyaaTab();
-      default:
-        return _WebTab(sourceId: id);
-    }
-  }
-}
-
-/// A torrent index tab: the standard browse grid rendered as a list.
-class _NyaaTab extends StatelessWidget {
-  const _NyaaTab({Key? key}) : super(key: key);
-
-  @override
-  Widget build(BuildContext context) {
-    final source = SourceManager().active;
-    return Scaffold(
-      appBar: AppBar(title: const Text('Nyaa')),
-      body: AnimeGrid(
-        key: const ValueKey('nyaa'),
-        loadPage: (page) => source.browse(BrowseKind.latest, page: page),
-      ),
-      floatingActionButton: FloatingActionButton(
-        child: const Icon(Icons.search),
-        onPressed: () => Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => SearchAnime(),
-            fullscreenDialog: true,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// A web-only source tab: embeds the site with ads blocked.
-class _WebTab extends StatelessWidget {
-  const _WebTab({Key? key, required this.sourceId}) : super(key: key);
-
-  final String sourceId;
-
-  @override
-  Widget build(BuildContext context) {
-    final source = SourceManager().byId(sourceId)!;
-    return Scaffold(
-      appBar: AppBar(title: Text(source.name)),
-      body: WebSourcePage(key: ValueKey(sourceId), source: source),
-    );
+    setState(() => _index = selected);
   }
 }

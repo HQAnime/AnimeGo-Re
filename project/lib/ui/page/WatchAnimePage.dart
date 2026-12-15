@@ -6,6 +6,7 @@ import 'package:animego/core/web/WebViewScripts.dart';
 import 'package:animego/ui/widget/NativePlayer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher_string.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 /// WatchAnimePage class
@@ -104,6 +105,8 @@ class _WatchAnimePageState extends State<WatchAnimePage> {
     // The native player sets its own orientation and system UI, so only the
     // WebView path needs it here.
     if (_useNative) return;
+    // Desktop has no WebView implementation; the fallback screen handles it.
+    if (!Util.supportsWebView()) return;
 
     // Fullscreen mode
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: []);
@@ -118,7 +121,7 @@ class _WatchAnimePageState extends State<WatchAnimePage> {
 
   @override
   void dispose() {
-    if (_useNative) {
+    if (_useNative || !Util.supportsWebView()) {
       super.dispose();
       return;
     }
@@ -149,7 +152,13 @@ class _WatchAnimePageState extends State<WatchAnimePage> {
         episodeName: widget.video.episodeName,
         animeLink: widget.video.animeLink,
         animeName: widget.video.animeName,
+        prevEpisodeLink: widget.video.prevEpisodeLink,
+        nextEpisodeLink: widget.video.nextEpisodeLink,
       );
+    }
+
+    if (!Util.supportsWebView()) {
+      return _buildNoWebView();
     }
 
     return Scaffold(
@@ -163,6 +172,41 @@ class _WatchAnimePageState extends State<WatchAnimePage> {
           : WebViewWidget(
               controller: _controller,
             ),
+    );
+  }
+
+  /// Embed pages need a WebView. On desktop there is no implementation, so
+  /// hand the link to the system browser instead of crashing.
+  Widget _buildNoWebView() {
+    final link = widget.video.link;
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.video.title ?? 'Playback')),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.open_in_browser, size: 48),
+              const SizedBox(height: 12),
+              const Text(
+                'This server is an embed page and needs a WebView, which is '
+                'not available on this platform. Open it in your browser '
+                'instead.',
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                icon: const Icon(Icons.open_in_new),
+                label: const Text('Open in browser'),
+                onPressed: link == null || link.isEmpty
+                    ? null
+                    : () => launchUrlString(link),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

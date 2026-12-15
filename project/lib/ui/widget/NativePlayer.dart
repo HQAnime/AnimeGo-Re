@@ -22,6 +22,8 @@ class NativePlayer extends StatefulWidget {
     this.episodeName,
     this.animeLink,
     this.animeName,
+    this.prevEpisodeLink,
+    this.nextEpisodeLink,
   }) : super(key: key);
 
   final String url;
@@ -32,6 +34,11 @@ class NativePlayer extends StatefulWidget {
   final String? episodeName;
   final String? animeLink;
   final String? animeName;
+
+  /// Episodes either side of this one. Null at the ends of a show, where the
+  /// buttons hide rather than doing nothing when pressed.
+  final String? prevEpisodeLink;
+  final String? nextEpisodeLink;
 
   @override
   State<NativePlayer> createState() => _NativePlayerState();
@@ -69,11 +76,30 @@ class _NativePlayerState extends State<NativePlayer> {
       if (mounted) setState(() => _durationSec = d.inSeconds);
     });
 
+    // Walking on by itself is the point of having neighbours at all: nobody
+    // should have to reach for a button when an episode finishes.
+    _player.stream.completed.listen((done) {
+      if (done && mounted) _goTo(widget.nextEpisodeLink);
+    });
+
     _open();
   }
 
-  Future<void> _open() async {
-    await _player.open(Media(widget.url, httpHeaders: widget.headers));
+  /// Opens [url], or the current episode's url on first load.
+  ///
+  /// Called again when moving to another episode, which is why it resets the
+  /// position and duration: leftover values from the previous episode would
+  /// otherwise show on the new one until the stream reports over them.
+  Future<void> _open([String? url]) async {
+    final target = url ?? widget.url;
+    if (target.isEmpty) return;
+
+    setState(() {
+      _positionSec = 0;
+      _durationSec = 0;
+    });
+
+    await _player.open(Media(target, httpHeaders: widget.headers));
 
     // Duration stays zero until the stream reports it, so waiting for that is
     // what makes a resume position land somewhere real instead of on zero.
@@ -89,8 +115,22 @@ class _NativePlayerState extends State<NativePlayer> {
     _player.play();
   }
 
+  /// Moves to a neighbouring episode without leaving the player.
+  ///
+  /// Progress is saved first, since [_save] reads the position of whatever is
+  /// currently playing and switching would drop it.
+  Future<void> _goTo(String? url) async {
+    if (url == null || url.isEmpty) return;
+    _save();
+    await _open(url);
+  }
+
   /// Records progress so the episode can be resumed. Re-saving the same
   /// episode replaces its entry rather than adding a second row.
+  ///
+  /// The title falls back to what is already saved, because [EpisodePage]
+  /// writes an entry first and this would otherwise overwrite a good title
+  /// with whatever the source happened to pass in.
   void _save() {
     final link = widget.episodeLink;
     if (link == null) return;
@@ -100,14 +140,16 @@ class _NativePlayerState extends State<NativePlayer> {
     final done = _durationSec > 0 &&
         (_positionSec >= _durationSec * 0.88 || _positionSec >= 20 * 60);
 
+    final existing = global.watchEntryFor(link);
     global.saveWatchEntry(WatchEntry(
       episodeLink: link,
-      episodeName: widget.episodeName ?? widget.url,
-      animeLink: widget.animeLink,
-      animeName: widget.animeName,
+      episodeName: widget.episodeName ?? existing?.episodeName ?? widget.url,
+      animeLink: widget.animeLink ?? existing?.animeLink,
+      animeName: widget.animeName ?? existing?.animeName,
       positionSec: _positionSec,
       durationSec: _durationSec,
-      done: done,
+      // Never un-done an episode that was already marked finished.
+      done: done || (existing?.done ?? false),
     ));
   }
 

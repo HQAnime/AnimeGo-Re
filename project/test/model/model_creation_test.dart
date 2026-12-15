@@ -104,5 +104,35 @@ void main() {
       expect(info.currentEpisode, '1');
       expect(info.servers, [server]);
     });
+
+    // The history row title. It used to read `name`, which for giriGiri is the
+    // episode label, so entries showed "3" with no idea which show they were.
+    test('episodeName pairs the number with the show title', () {
+      final info = OneEpisodeInfo.create(
+        name: '01',
+        link: '/x.mp4',
+        animeName: '鬼灭之刃',
+        currentEpisode: '01',
+      );
+
+      expect(info.episodeName, '[01] 鬼灭之刃');
+    });
+
+    // Without a title the number alone is better than "[01] 01".
+    test('episodeName falls back to the number when there is no title', () {
+      final info = OneEpisodeInfo.create(
+        name: '01',
+        link: '/x.mp4',
+        currentEpisode: '01',
+      );
+
+      expect(info.episodeName, '01');
+    });
+
+    test('episodeName is unknown rather than empty when nothing resolved', () {
+      final info = OneEpisodeInfo.create(link: '/x.mp4');
+
+      expect(info.episodeName, 'Unknown');
+    });
   });
 }

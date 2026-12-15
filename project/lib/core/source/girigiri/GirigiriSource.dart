@@ -8,6 +8,7 @@ import 'package:animego/core/model/OneEpisodeInfo.dart';
 import 'package:animego/core/model/VideoServer.dart';
 import 'package:animego/core/source/AnimeSource.dart';
 import 'package:animego/core/source/girigiri/GirigiriParser.dart';
+import 'package:http/http.dart' as http;
 
 /// giriGiriLove, a Chinese anime site.
 ///
@@ -16,12 +17,22 @@ import 'package:animego/core/source/girigiri/GirigiriParser.dart';
 /// direct video files, which makes this the simplest source in the app to
 /// play back natively.
 class GirigiriSource extends AnimeSource {
-  GirigiriSource({String baseUrl = 'https://m3u8.girigirilove.com/'})
-      : _baseUrl = _normalize(baseUrl);
+  GirigiriSource({
+    String baseUrl = 'https://m3u8.girigirilove.com/',
+    http.Client? client,
+  })  : _baseUrl = _normalize(baseUrl),
+        _client = client;
 
   late String _baseUrl;
 
+  /// Only set by tests. Null means [RequestService] makes its own client.
+  final http.Client? _client;
+
   static const _pageSize = 24;
+
+  /// How many list pages [_nameFor] walks looking for a title. The video url
+  /// carries no name, so it is matched against the newest titles' play lists.
+  static const _nameLookupPages = 3;
 
   static String _normalize(String url) {
     final trimmed = url.trim();
@@ -53,7 +64,11 @@ class GirigiriSource extends AnimeSource {
   @override
   void updateBaseUrl(String url) => _baseUrl = _normalize(url);
 
-  RequestService get _http => RequestService(sourceId: id, baseUrl: baseUrl);
+  RequestService get _http => RequestService(
+        sourceId: id,
+        baseUrl: baseUrl,
+        client: _client,
+      );
 
   /// The list endpoint. `offset` pages through the result set.
   Future<List<AnimeInfo>> _list(String query, int page) async {
@@ -110,6 +125,23 @@ class GirigiriSource extends AnimeSource {
     final link = episode.link;
     if (link == null) return null;
 
+    // The show title is not in the video url, so it has to come from the same
+    // detail request that produced the play list. Without it history showed
+    // just the episode number ("3") with no idea which anime it belonged to.
+    final label = _labelOf(episode);
+    // One scan gives both the show title and the ordered play list, so asking
+    // for them separately would walk the catalogue twice.
+    final found = await _findShow(link);
+    final playlist = found?.playlist ?? const [];
+
+    // The play list is ordered, so the neighbours are simply the rows either
+    // side of this one. Without them the player had nowhere to go when an
+    // episode ended.
+    final index = playlist.indexWhere((e) => e.link == link);
+    final prev = index > 0 ? playlist[index - 1] : null;
+    final next =
+        index >= 0 && index < playlist.length - 1 ? playlist[index + 1] : null;
+
     // The link is already the video file, so it is offered as a single server
     // that is not an embed page. Returning no servers here left the episode
     // unplayable: the chip row renders from this list and would be empty.
@@ -120,19 +152,77 @@ class GirigiriSource extends AnimeSource {
     return OneEpisodeInfo.create(
       name: episode.name,
       link: link,
-      currentEpisode: _labelOf(episode),
+      animeName: found?.name,
+      currentEpisode: label,
       currentEpisodeLink: link,
+      prevEpisodeLink: prev?.link,
+      nextEpisodeLink: next?.link,
       servers: [
         VideoServer.create(
           title: 'giriGiri',
           link: link,
           isEmbed: false,
           // Lets the native player resume and save against this episode.
+          // The player writes this straight into history on dispose, so it has
+          // to be the finished title rather than a raw label — wrapping it in
+          // brackets here produced "[[02] SAO] SAO" once History fed it back.
           episodeLink: link,
-          episodeName: _labelOf(episode),
+          episodeName: _historyTitle(found?.name, label),
+          // Without these the player saves a null show name and history
+          // groups the episode under its own title instead of the show.
+          animeLink: link,
+          animeName: found?.name,
+          prevEpisodeLink: prev?.link,
+          nextEpisodeLink: next?.link,
         ),
       ],
     );
+  }
+
+  /// Finds the show a video link belongs to, along with its ordered play list.
+  ///
+  /// A video url carries no title, so this asks the list endpoint for the
+  /// newest titles and checks each one's play list for [link]. Bounded to a
+  /// few pages: an episode that is not among the newest simply gets nothing
+  /// rather than hanging on a full catalogue scan.
+  Future<_FoundShow?> _findShow(String link) async {
+    for (var page = 1; page <= _nameLookupPages; page++) {
+      final res = await _http.get(
+        'api.php/Vod/get_list?vod_name=&offset=${(page - 1) * _pageSize}'
+        '&limit=$_pageSize',
+      );
+      if (res == null || res.statusCode != 200) return null;
+
+      for (final row in GirigiriParser.parseList(res.body)) {
+        final playUrl = await _playUrlOf(row.link);
+        if (playUrl == null) continue;
+
+        final playlist = GirigiriParser.parsePlayUrl(playUrl);
+        if (playlist.any((e) => e.link == link)) {
+          return _FoundShow(name: row.name, playlist: playlist);
+        }
+      }
+    }
+    return null;
+  }
+
+  /// The raw play url string for a vod id, or null when it cannot be read.
+  Future<String?> _playUrlOf(String? vodId) async {
+    if (vodId == null) return null;
+    final res = await _http.get('api.php/Vod/get_detail?vod_id=$vodId');
+    if (res == null || res.statusCode != 200) return null;
+    return GirigiriParser.playUrlOf(res.body);
+  }
+
+  /// The title history shows for this episode, e.g. `[01] 鬼灭之刃`.
+  ///
+  /// Mirrors [OneEpisodeInfo.episodeName] because the native player builds its
+  /// own entry from these fields and would otherwise write a different string
+  /// than the one EpisodePage saved for the same episode.
+  static String? _historyTitle(String? show, String? label) {
+    if (show == null || show.isEmpty) return label;
+    if (label == null || label.isEmpty) return show;
+    return '[$label] $show';
   }
 
   /// The episode number for the app bar. [episode] carries it as its name,
@@ -151,4 +241,14 @@ class GirigiriSource extends AnimeSource {
 
   @override
   String toString() => 'GirigiriSource($id)';
+}
+
+/// A show found by matching a video link against the newest titles.
+class _FoundShow {
+  const _FoundShow({required this.name, required this.playlist});
+
+  final String? name;
+
+  /// In play order, so neighbours can be read off either side of an episode.
+  final List<EpisodeInfo> playlist;
 }

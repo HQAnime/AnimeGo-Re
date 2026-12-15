@@ -14,6 +14,11 @@ class VideoServer {
   String? animeLink;
   String? animeName;
 
+  /// The episodes either side of this one, so a player can keep going without
+  /// sending the user back to the episode list. Null at the ends of a show.
+  String? prevEpisodeLink;
+  String? nextEpisodeLink;
+
   /// The only way to build a server; sources pass the resolved link.
   VideoServer.create({
     this.title,
@@ -23,5 +28,7 @@ class VideoServer {
     this.episodeName,
     this.animeLink,
     this.animeName,
+    this.prevEpisodeLink,
+    this.nextEpisodeLink,
   });
 }

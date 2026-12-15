@@ -6,22 +6,46 @@ import 'package:flutter/material.dart';
 class SearchAnime extends StatefulWidget {
   const SearchAnime({
     Key? key,
+    this.initialQuery,
   }) : super(key: key);
+
+  /// Pre-fills the box and runs the search straight away. Used when the
+  /// schedule cannot match a title on the active source by itself.
+  final String? initialQuery;
 
   @override
   _SearchAnimeState createState() => _SearchAnimeState();
 }
 
 class _SearchAnimeState extends State<SearchAnime> {
+  late final TextEditingController _controller =
+      TextEditingController(text: widget.initialQuery ?? '');
   String search = '';
   String formattedSearch = '';
+
+  @override
+  void initState() {
+    super.initState();
+    final query = widget.initialQuery?.trim() ?? '';
+    if (query.isNotEmpty) {
+      search = query;
+      formattedSearch = query.split(' ').join('%20');
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: TextField(
-          style: TextStyle(fontSize: 20),
+          controller: _controller,
+          style: const TextStyle(fontSize: 20),
           decoration: InputDecoration.collapsed(
             hintText: 'Search anime',
             hintStyle: TextStyle(
@@ -30,18 +54,24 @@ class _SearchAnimeState extends State<SearchAnime> {
             ),
           ),
           autocorrect: false,
-          autofocus: true,
+          autofocus: widget.initialQuery == null,
           onChanged: (t) {
             setState(() {
               this.search = t;
               this.formattedSearch = '';
             });
           },
+          onSubmitted: (t) {
+            setState(() {
+              this.search = t;
+              // Replace space with %20
+              this.formattedSearch = t.split(' ').join('%20');
+            });
+          },
           onEditingComplete: () {
             FocusScope.of(context).requestFocus(FocusNode());
             setState(() {
-              // Replcae space with %20
-              formattedSearch = search.split(' ').join('%20');
+              this.formattedSearch = search.split(' ').join('%20');
             });
           },
         ),
