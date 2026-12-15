@@ -93,7 +93,7 @@ void main() {
 
     delegate = tester.widget<GridView>(find.byType(GridView)).gridDelegate
         as SliverGridDelegateWithFixedCrossAxisCount;
-    expect(delegate.crossAxisCount, 8);
+    expect(delegate.crossAxisCount, 7);
   });
 
   testWidgets('seasonal uses the source seasonal feed', (tester) async {

@@ -1,3 +1,4 @@
+import 'package:animego/ui/widget/FocusOutline.dart';
 import 'package:flutter/material.dart';
 
 /// The row of episode ranges shown above the episode list. The currently
@@ -26,16 +27,20 @@ class EpisodeSectionChips extends StatelessWidget {
         for (var i = 0; i < labels.length; i++)
           Padding(
             padding: const EdgeInsets.all(2),
-            child: InkWell(
-              onTap: enabled ? () => onTap(i) : null,
-              child: Padding(
-                padding: const EdgeInsets.all(4),
-                child: Text(
-                  labels[i],
-                  style: TextStyle(
-                    decoration: selectedIndex == i
-                        ? TextDecoration.underline
-                        : TextDecoration.none,
+            child: FocusOutline(
+              borderRadius: 6,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(6),
+                onTap: enabled ? () => onTap(i) : null,
+                child: Padding(
+                  padding: const EdgeInsets.all(4),
+                  child: Text(
+                    labels[i],
+                    style: TextStyle(
+                      decoration: selectedIndex == i
+                          ? TextDecoration.underline
+                          : TextDecoration.none,
+                    ),
                   ),
                 ),
               ),

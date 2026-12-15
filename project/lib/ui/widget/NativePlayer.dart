@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:animego/core/Global.dart';
+import 'package:animego/core/InputIntents.dart';
 import 'package:animego/core/model/WatchEntry.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -256,6 +257,9 @@ class _NativePlayerState extends State<NativePlayer> {
     return Shortcuts(
       shortcuts: {
         const SingleActivator(LogicalKeyboardKey.space): _TogglePlayIntent(),
+        const SingleActivator(LogicalKeyboardKey.gameButtonA):
+            _TogglePlayIntent(),
+        const SingleActivator(LogicalKeyboardKey.gameButtonB): _CloseIntent(),
         const SingleActivator(LogicalKeyboardKey.arrowLeft):
             _SkipIntent(const Duration(seconds: -10)),
         const SingleActivator(LogicalKeyboardKey.arrowRight):
@@ -272,6 +276,26 @@ class _NativePlayerState extends State<NativePlayer> {
               CallbackAction<_SkipIntent>(onInvoke: (i) => _skip(i.offset)),
           _CloseIntent: CallbackAction(onInvoke: (_) {
             _close();
+            return null;
+          }),
+          ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) {
+            _togglePlay();
+            return null;
+          }),
+          BackIntent: CallbackAction<BackIntent>(onInvoke: (_) {
+            _close();
+            return null;
+          }),
+          NavigateIntent: CallbackAction<NavigateIntent>(onInvoke: (intent) {
+            switch (intent.direction) {
+              case TraversalDirection.left:
+                _skip(const Duration(seconds: -10));
+              case TraversalDirection.right:
+                _skip(const Duration(seconds: 30));
+              case TraversalDirection.up:
+              case TraversalDirection.down:
+                break;
+            }
             return null;
           }),
         },

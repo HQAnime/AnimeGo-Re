@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:animego/core/Global.dart';
+import 'package:animego/core/HtmlText.dart';
 import 'package:animego/core/model/AnimeDetailedInfo.dart';
 import 'package:animego/core/model/AnimeGenre.dart';
 import 'package:animego/core/model/BasicAnime.dart';
@@ -11,6 +12,7 @@ import 'package:animego/core/source/SourceManager.dart';
 import 'package:animego/ui/page/CategoryPage.dart';
 import 'package:animego/ui/page/EpisodePage.dart';
 import 'package:animego/ui/page/GenrePage.dart';
+import 'package:animego/ui/widget/FocusOutline.dart';
 import 'package:animego/ui/widget/LoadingSwitcher.dart';
 import 'package:animego/ui/widget/SearchAnimeButton.dart';
 import 'package:animego/ui/widget/detail/AnimeDetailHeader.dart';
@@ -212,17 +214,21 @@ class _AnimeDetailPageState extends State<AnimeDetailPage> {
         : '';
 
     final scheme = Theme.of(context).colorScheme;
-    return FilledButton.icon(
-      key: const Key('continue-button'),
-      style: FilledButton.styleFrom(
-        backgroundColor: scheme.primary,
-        foregroundColor: scheme.onPrimary,
+    return FocusOutline(
+      borderRadius: 24,
+      child: FilledButton.icon(
+        key: const Key('continue-button'),
+        autofocus: true,
+        style: FilledButton.styleFrom(
+          backgroundColor: scheme.primary,
+          foregroundColor: scheme.onPrimary,
+        ),
+        onPressed: () => _openEpisode(target),
+        icon: Icon(last != null && !last.done
+            ? Icons.play_arrow
+            : Icons.play_arrow_outlined),
+        label: Text('$verb $label$time'),
       ),
-      onPressed: () => _openEpisode(target),
-      icon: Icon(last != null && !last.done
-          ? Icons.play_arrow
-          : Icons.play_arrow_outlined),
-      label: Text('$verb $label$time'),
     );
   }
 
@@ -412,7 +418,7 @@ class _AnimeDetailPageState extends State<AnimeDetailPage> {
       subtitle: Padding(
         padding: const EdgeInsets.only(top: 4),
         child: Text(
-          info?.summary ?? 'No summary',
+          plainTextFromHtml(info?.summary) ?? 'No summary',
           textAlign: align,
         ),
       ),

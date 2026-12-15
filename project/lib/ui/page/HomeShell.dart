@@ -1,3 +1,4 @@
+import 'package:animego/core/InputIntents.dart';
 import 'package:animego/ui/page/History.dart';
 import 'package:animego/ui/page/LatestPage.dart';
 import 'package:animego/ui/page/ListPage.dart';
@@ -22,8 +23,8 @@ class _TabSpec {
 
 /// The home: content first, source second.
 ///
-/// Five destinations: Latest episodes, the weekly Schedule, List to search
-/// past anime, History to resume, and More for the extras (torrents,
+/// Five destinations: Latest episodes, the weekly Schedule, Search for past
+/// anime, History to resume, and More for the extras (torrents,
 /// favourites, settings). Phones get a bottom [NavigationBar], tablets and
 /// desktops get a [NavigationRail]. All destinations stay alive in an
 /// [IndexedStack] so switching never refetches a page.
@@ -49,9 +50,9 @@ class _HomeShellState extends State<HomeShell> {
       page: SchedulePage(),
     ),
     _TabSpec(
-      label: 'List',
-      icon: Icons.list_alt_outlined,
-      selectedIcon: Icons.list_alt,
+      label: 'Search',
+      icon: Icons.search_outlined,
+      selectedIcon: Icons.search,
       page: ListPage(),
     ),
     _TabSpec(
@@ -70,16 +71,49 @@ class _HomeShellState extends State<HomeShell> {
 
   int _index = 0;
 
+  /// One root node per destination so focus can be remembered when switching
+  /// tabs. These are plain focus nodes, not scopes, so arrow keys can still
+  /// leave the page content and reach the navigation rail/bar.
+  late final List<FocusNode> _tabNodes = List.generate(
+    _tabs.length,
+    (i) => FocusNode(
+      debugLabel: 'tab-${_tabs[i].label}',
+      canRequestFocus: false,
+      skipTraversal: true,
+    ),
+  );
+  final Map<int, FocusNode> _lastFocused = <int, FocusNode>{};
+
+  @override
+  void dispose() {
+    for (final node in _tabNodes) {
+      node.dispose();
+    }
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final wide = MediaQuery.of(context).size.width >= 720;
     final body = IndexedStack(
       index: _index,
-      children: _tabs.map((tab) => tab.page).toList(growable: false),
+      children: [
+        for (var i = 0; i < _tabs.length; i++)
+          Focus(
+            focusNode: _tabNodes[i],
+            canRequestFocus: false,
+            skipTraversal: true,
+            child: ExcludeFocus(
+              excluding: i != _index,
+              child: _tabs[i].page,
+            ),
+          ),
+      ],
     );
 
+    final Widget shell;
     if (wide) {
-      return Scaffold(
+      shell = Scaffold(
         body: Row(
           children: <Widget>[
             SafeArea(
@@ -104,28 +138,77 @@ class _HomeShellState extends State<HomeShell> {
           ],
         ),
       );
+    } else {
+      shell = Scaffold(
+        body: body,
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _index,
+          onDestinationSelected: _select,
+          destinations: _tabs
+              .map(
+                (tab) => NavigationDestination(
+                  icon: Icon(tab.icon),
+                  selectedIcon: Icon(tab.selectedIcon),
+                  label: tab.label,
+                ),
+              )
+              .toList(growable: false),
+        ),
+      );
     }
 
-    return Scaffold(
-      body: body,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: _select,
-        destinations: _tabs
-            .map(
-              (tab) => NavigationDestination(
-                icon: Icon(tab.icon),
-                selectedIcon: Icon(tab.selectedIcon),
-                label: tab.label,
-              ),
-            )
-            .toList(growable: false),
+    return PopScope(
+      canPop: _index == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _index != 0) {
+          _select(0);
+          _focusTab(0);
+        }
+      },
+      child: Actions(
+        actions: {
+          SwitchTabIntent: CallbackAction<SwitchTabIntent>(onInvoke: (intent) {
+            final next = (_index + intent.step) % _tabs.length;
+            if (next == _index) return null;
+            _select(next);
+            _focusTab(next);
+            return null;
+          }),
+        },
+        child: shell,
       ),
     );
   }
 
   void _select(int selected) {
     if (selected == _index) return;
+    final current = FocusManager.instance.primaryFocus;
+    if (current != null &&
+        current is! FocusScopeNode &&
+        current.ancestors.contains(_tabNodes[_index])) {
+      _lastFocused[_index] = current;
+    }
     setState(() => _index = selected);
+  }
+
+  /// Moves focus into the newly selected destination, remembering the last
+  /// focused control there or falling back to the first one.
+  void _focusTab(int index) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final remembered = _lastFocused[index];
+      if (remembered != null &&
+          remembered.canRequestFocus &&
+          remembered.context != null) {
+        remembered.requestFocus();
+        return;
+      }
+      for (final node in _tabNodes[index].traversalDescendants) {
+        if (node.canRequestFocus && node.context != null) {
+          node.requestFocus();
+          return;
+        }
+      }
+    });
   }
 }

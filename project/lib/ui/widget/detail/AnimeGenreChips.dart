@@ -1,4 +1,5 @@
 import 'package:animego/core/model/AnimeGenre.dart';
+import 'package:animego/ui/widget/FocusOutline.dart';
 import 'package:flutter/material.dart';
 
 /// Compact genre chips for the anime detail header.
@@ -19,11 +20,14 @@ class AnimeGenreChips extends StatelessWidget {
       runSpacing: 4,
       children: genres
           .map(
-            (genre) => ActionChip(
-              label: Text(genre.getAnimeGenreName()),
-              onPressed: () => onTap(genre),
-              visualDensity: VisualDensity.compact,
-              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            (genre) => FocusOutline(
+              borderRadius: 8,
+              child: ActionChip(
+                label: Text(genre.getAnimeGenreName()),
+                onPressed: () => onTap(genre),
+                visualDensity: VisualDensity.compact,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
             ),
           )
           .toList(growable: false),

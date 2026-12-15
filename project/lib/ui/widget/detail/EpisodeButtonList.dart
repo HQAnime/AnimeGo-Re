@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:animego/core/model/EpisodelInfo.dart';
 import 'package:animego/core/model/WatchEntry.dart';
+import 'package:animego/ui/widget/FocusOutline.dart';
 import 'package:flutter/material.dart';
 
 /// Split [episodes] into chunks of at most [size] so long shows stay quick
@@ -65,22 +66,25 @@ class EpisodeButtonList extends StatelessWidget {
                         ? Colors.orange.shade700
                         : primary;
                 final label = episode.name ?? '??';
-                return ElevatedButton(
-                  key: isCurrent ? currentKey : null,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: background,
-                    foregroundColor: background == primary
-                        ? scheme.onPrimary
-                        : Colors.white,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
+                return FocusOutline(
+                  borderRadius: 18,
+                  child: ElevatedButton(
+                    key: isCurrent ? currentKey : null,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: background,
+                      foregroundColor: background == primary
+                          ? scheme.onPrimary
+                          : Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      minimumSize: const Size(0, 36),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
-                    minimumSize: const Size(0, 36),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    onPressed: () => onTap(episode),
+                    child: Text(done ? '✓ $label' : label),
                   ),
-                  onPressed: () => onTap(episode),
-                  child: Text(done ? '✓ $label' : label),
                 );
               },
             )

@@ -8,6 +8,7 @@ import 'package:animego/core/source/SourceManager.dart';
 import 'package:animego/ui/page/AnimeDetailPage.dart';
 import 'package:animego/ui/page/EpisodePage.dart';
 import 'package:animego/ui/widget/AnimeCard.dart';
+import 'package:animego/ui/widget/FocusOutline.dart';
 import 'package:animego/ui/widget/LoadingSwitcher.dart';
 import 'package:animego/ui/widget/TorrentSheet.dart';
 import 'package:flutter/material.dart';
@@ -21,11 +22,11 @@ class AnimeGridDelegate {
     double maxWidth,
   ) {
     // Bigger text needs wider cards or it gets clipped, so the column count
-    // shrinks as the scaler grows. Cards are kept small so a phone fits three
-    // across and shows more titles.
+    // shrinks as the scaler grows. A phone still fits three across while wide
+    // windows cap at seven so covers stay readable without feeling huge.
     final scale = MediaQuery.of(context).textScaler.scale(1);
-    final cardWidth = 115 * scale;
-    final count = max(min((maxWidth / cardWidth).floor(), 8), 2);
+    final cardWidth = 130 * scale;
+    final count = max(min((maxWidth / cardWidth).floor(), 7), 2);
     final imageWidth = maxWidth / count.toDouble();
     // The card reserves room under the cover for a title and an episode
     // badge. That reserve has to scale with the text or big fonts push the
@@ -226,9 +227,7 @@ class _AnimeGridState extends State<AnimeGrid> {
                     return length > 0
                         ? (isTorrent
                             ? _buildTorrentList()
-                            : FocusTraversalGroup(
-                                policy: OrderedTraversalPolicy(),
-                                child: GridView.builder(
+                            : GridView.builder(
                                 controller: this.controller,
                                 gridDelegate: AnimeGridDelegate.of(
                                   context,
@@ -238,17 +237,19 @@ class _AnimeGridState extends State<AnimeGrid> {
                                   final info = this.list[index];
                                   return Padding(
                                     padding: const EdgeInsets.all(6.0),
-                                    child: InkWell(
-                                      borderRadius: BorderRadius.circular(12),
-                                      // Focusable so a remote or keyboard can
-                                      // walk the grid and highlight each card.
-                                      child: AnimeCard(info: info),
-                                      onTap: () => _open(info),
+                                    child: FocusOutline(
+                                      child: InkWell(
+                                        borderRadius: BorderRadius.circular(12),
+                                        autofocus: index == 0,
+                                        // Focusable so a remote or keyboard can
+                                        // walk the grid and highlight each card.
+                                        onTap: () => _open(info),
+                                        child: AnimeCard(info: info),
+                                      ),
                                     ),
                                   );
                                 },
                                 itemCount: length,
-                              ),
                               ))
                         : Center(
                             child: Column(

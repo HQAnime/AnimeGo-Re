@@ -3,6 +3,7 @@ import 'package:animego/core/http/CloudflareManager.dart';
 import 'package:animego/core/source/SourceManager.dart';
 import 'package:animego/ui/widget/AnimeFlatButton.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
@@ -207,21 +208,48 @@ class _FontScaleSlider extends StatelessWidget {
         children: [
           const Text('A', style: TextStyle(fontSize: 12)),
           Expanded(
-            child: Slider(
-              value: scale.clamp(
-                Global.minFontScale,
-                Global.maxFontScale,
+            // Directional mode leaves arrow up/down unhandled by the slider so
+            // focus can move on to the switches above and below it. Left and
+            // right still change the text size.
+            child: MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                navigationMode: NavigationMode.directional,
               ),
-              min: Global.minFontScale,
-              max: Global.maxFontScale,
-              divisions: 17,
-              label: '${(scale * 100).round()}%',
-              onChanged: (value) => Global().fontScale = value,
+              child: Focus(
+                canRequestFocus: false,
+                skipTraversal: true,
+                onKeyEvent: _onKeyEvent,
+                child: Slider(
+                  value: scale.clamp(
+                    Global.minFontScale,
+                    Global.maxFontScale,
+                  ),
+                  min: Global.minFontScale,
+                  max: Global.maxFontScale,
+                  divisions: 17,
+                  label: '${(scale * 100).round()}%',
+                  onChanged: (value) => Global().fontScale = value,
+                ),
+              ),
             ),
           ),
           const Text('A', style: TextStyle(fontSize: 20)),
         ],
       ),
     );
+  }
+
+  KeyEventResult _onKeyEvent(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+    }
+    final key = event.logicalKey;
+    if (key != LogicalKeyboardKey.keyA && key != LogicalKeyboardKey.keyD) {
+      return KeyEventResult.ignored;
+    }
+    final delta = key == LogicalKeyboardKey.keyD ? 0.1 : -0.1;
+    final next = ((Global().fontScale + delta) * 10).round() / 10;
+    Global().fontScale = next;
+    return KeyEventResult.handled;
   }
 }

@@ -1,3 +1,5 @@
+import 'package:animego/core/HtmlText.dart';
+
 /// Canonical anime metadata resolved from AniList.
 ///
 /// Sources speak different ids; AniList (and MAL) ids are the common language
@@ -31,7 +33,7 @@ class CanonicalInfo {
       malId: media['idMal'] as int?,
       title: (title?['english'] ?? title?['romaji']) as String?,
       coverImage: cover?['large'] as String?,
-      summary: media['description'] as String?,
+      summary: plainTextFromHtml(media['description'] as String?),
       episodes: media['episodes'] as int?,
       status: media['status'] as String?,
       genres:

@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:animego/core/HtmlText.dart';
 import 'package:animego/core/model/AnimeDetailedInfo.dart';
 import 'package:animego/core/model/AnimeGenre.dart';
 import 'package:animego/core/model/AnimeInfo.dart';
@@ -124,33 +125,7 @@ class GirigiriParser {
   /// The detail endpoint returns the synopsis as HTML, unlike every other
   /// field which is plain text. Reduce it to readable lines: block tags become
   /// newlines, entities are decoded, and any leftover tag is dropped.
-  static String? _plainText(String? raw) {
-    if (raw == null || raw.trim().isEmpty) return null;
-
-    var text = raw
-        // Break before the things that start a new paragraph or line.
-        .replaceAllMapped(
-          RegExp(r'</?(?:p|div|br|li)\b[^>]*>', caseSensitive: false),
-          (m) => '\n',
-        )
-        // Everything else that is markup goes away.
-        .replaceAll(RegExp(r'<[^>]*>'), ' ')
-        .replaceAll('&nbsp;', ' ')
-        .replaceAll('&amp;', '&')
-        .replaceAll('&lt;', '<')
-        .replaceAll('&gt;', '>')
-        .replaceAll('&quot;', '"')
-        .replaceAll('&#39;', "'");
-
-    // Collapse the whitespace the tag removal left behind.
-    text = text
-        .split('\n')
-        .map((line) => line.replaceAll(RegExp(r'[ \t]+'), ' ').trim())
-        .where((line) => line.isNotEmpty)
-        .join('\n');
-
-    return text.isEmpty ? null : text;
-  }
+  static String? _plainText(String? raw) => plainTextFromHtml(raw);
 
   /// Split `恐怖,动作` into tappable genre chips.
   static List<AnimeGenre> _genres(String? raw) {

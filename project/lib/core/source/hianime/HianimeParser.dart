@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:animego/core/HtmlText.dart';
 import 'package:animego/core/model/AnimeDetailedInfo.dart';
 import 'package:animego/core/model/AnimeGenre.dart';
 import 'package:animego/core/model/AnimeInfo.dart';
@@ -91,7 +92,9 @@ class HianimeParser {
 
     final overview = doc.getElementsByClassName('anisc-info');
     final summary = overview.isNotEmpty
-        ? overview.first.querySelector('.item.w-hide .text')?.text.trim()
+        ? plainTextFromHtml(
+            overview.first.querySelector('.item.w-hide .text')?.innerHtml,
+          )
         : null;
 
     final info = _parseInfoItems(doc);

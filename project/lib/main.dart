@@ -1,6 +1,7 @@
 import 'package:animego/core/Global.dart';
 import 'package:animego/core/source/SourceManager.dart';
 import 'package:animego/ui/page/HomeShell.dart';
+import 'package:animego/ui/widget/AppInputHandler.dart';
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -95,23 +96,18 @@ class _MyAppState extends State<MyApp> {
           final scaled = MediaQuery.of(context).copyWith(
             textScaler: TextScaler.linear(Global().fontScale),
           );
-          return MediaQuery(data: scaled, child: child ?? const SizedBox.shrink());
+          return AppInputHandler(
+            navigatorKey: _navigatorKey,
+            child: MediaQuery(
+              data: scaled,
+              child: FocusTraversalGroup(
+                policy: ReadingOrderTraversalPolicy(),
+                child: child ?? const SizedBox.shrink(),
+              ),
+            ),
+          );
         },
         home: const _Root(),
-        // Escape pops the current route, so a TV remote or desktop keyboard
-        // always has one obvious way out of a page.
-        shortcuts: {
-          SingleActivator(LogicalKeyboardKey.escape):
-              const _PopRouteIntent(),
-        },
-        actions: {
-          _PopRouteIntent: CallbackAction<_PopRouteIntent>(
-            onInvoke: (_) {
-              _navigatorKey.currentState?.maybePop();
-              return null;
-            },
-          ),
-        },
       ),
     );
   }
@@ -120,6 +116,8 @@ class _MyAppState extends State<MyApp> {
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
+      // Stronger focus overlay for keyboard and controller navigation.
+      focusColor: scheme.primary.withValues(alpha: 0.35),
     );
   }
 }
@@ -145,9 +143,4 @@ class _Root extends StatelessWidget {
       },
     );
   }
-}
-
-/// Pops the top route. Bound to the escape key app wide.
-class _PopRouteIntent extends Intent {
-  const _PopRouteIntent();
 }

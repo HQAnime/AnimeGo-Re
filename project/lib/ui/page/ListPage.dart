@@ -92,7 +92,7 @@ class _ListPageState extends State<ListPage> {
         final source = SourceManager().active;
         return Scaffold(
           appBar: AppBar(
-            title: const Text('List'),
+            title: const Text('Search'),
             actions: const [
               SourcePickerButton(),
               SizedBox(width: 8),

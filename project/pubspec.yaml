@@ -44,6 +44,7 @@ dependencies:
   media_kit_native_event_loop: ^1.0.9
   media_kit_libs_android_video: ^1.3.8
   media_kit_libs_windows_video: ^1.0.11
+  gamepads: ^0.1.15
 
 dev_dependencies:
   flutter_test:

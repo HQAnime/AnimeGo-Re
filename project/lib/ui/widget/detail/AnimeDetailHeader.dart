@@ -1,5 +1,6 @@
 import 'package:animego/core/model/AnimeDetailedInfo.dart';
 import 'package:animego/core/model/AnimeGenre.dart';
+import 'package:animego/ui/widget/FocusOutline.dart';
 import 'package:animego/ui/widget/detail/AnimeGenreChips.dart';
 import 'package:flutter/material.dart';
 
@@ -80,15 +81,18 @@ class AnimeDetailHeader extends StatelessWidget {
             if (hasGenres) AnimeGenreChips(genres: genres, onTap: onGenreTap),
             if (_showCategoryLink()) ...[
               const SizedBox(height: 4),
-              TextButton.icon(
-                style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  minimumSize: const Size(0, 32),
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              FocusOutline(
+                borderRadius: 16,
+                child: TextButton.icon(
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    minimumSize: const Size(0, 32),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  onPressed: onCategoryTap,
+                  icon: const Icon(Icons.category_outlined, size: 16),
+                  label: Text(info!.category!),
                 ),
-                onPressed: onCategoryTap,
-                icon: const Icon(Icons.category_outlined, size: 16),
-                label: Text(info!.category!),
               ),
             ],
           ],

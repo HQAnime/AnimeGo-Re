@@ -8,6 +8,7 @@ import 'package:animego/ui/page/AnimeDetailPage.dart';
 import 'package:animego/ui/page/SearchAnime.dart';
 import 'package:animego/ui/widget/AnimeCard.dart';
 import 'package:animego/ui/widget/AnimeGrid.dart';
+import 'package:animego/ui/widget/FocusOutline.dart';
 import 'package:animego/ui/widget/SourcePickerButton.dart';
 import 'package:flutter/material.dart';
 
@@ -218,13 +219,14 @@ class _SchedulePageState extends State<SchedulePage> {
           gridDelegate:
               AnimeGridDelegate.of(context, constraints.maxWidth),
           itemCount: entries.length,
-          itemBuilder: (context, index) => _buildCard(entries[index]),
+          itemBuilder: (context, index) =>
+              _buildCard(entries[index], index),
         );
       },
     );
   }
 
-  Widget _buildCard(AiringEntry entry) {
+  Widget _buildCard(AiringEntry entry, int index) {
     final opening = _openingMediaId == entry.mediaId;
     final info = AnimeInfo.create(
       name: entry.title,
@@ -236,29 +238,32 @@ class _SchedulePageState extends State<SchedulePage> {
 
     return Padding(
       padding: const EdgeInsets.all(6.0),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: () => _open(entry),
-        child: Stack(
-          children: [
-            AnimeCard(info: info),
-            if (opening)
-              Positioned.fill(
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: Colors.black38,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Center(
-                    child: SizedBox(
-                      width: 24,
-                      height: 24,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+      child: FocusOutline(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          autofocus: index == 0,
+          onTap: () => _open(entry),
+          child: Stack(
+            children: [
+              AnimeCard(info: info),
+              if (opening)
+                Positioned.fill(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.black38,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Center(
+                      child: SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
                     ),
                   ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
