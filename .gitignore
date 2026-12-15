@@ -4,3 +4,4 @@
 **/app/release/
 .vscode/settings.json
 **/build
+docs/

@@ -13,6 +13,10 @@ import 'package:media_kit_video/media_kit_video.dart';
 /// the links that are already the video file, where there is nothing to sniff
 /// out of a web page. [headers] go through to the request so streams that
 /// check referer still play.
+///
+/// Controls come from AnimeOne's player: long hold for 2x, space toggles
+/// play/pause, arrows skip, escape closes, double tap seeks left/right, and
+/// the fast forward button jumps 80 seconds.
 class NativePlayer extends StatefulWidget {
   const NativePlayer({
     Key? key,
@@ -49,11 +53,16 @@ class _NativePlayerState extends State<NativePlayer> {
   late final VideoController _controller = VideoController(_player);
 
   bool _playing = false;
+  bool _speedBoost = false;
+  bool _disposed = false;
   int _positionSec = 0;
   int _durationSec = 0;
 
   Timer? _hideTimer;
   bool _overlayVisible = true;
+
+  final _focusNode = FocusNode();
+  final _subscriptions = <StreamSubscription<dynamic>>[];
 
   final global = Global();
 
@@ -66,21 +75,23 @@ class _NativePlayerState extends State<NativePlayer> {
       DeviceOrientation.landscapeRight,
     ]);
 
-    _player.stream.playing.listen((v) {
-      if (mounted) setState(() => _playing = v);
-    });
-    _player.stream.position.listen((d) {
-      if (mounted) setState(() => _positionSec = d.inSeconds);
-    });
-    _player.stream.duration.listen((d) {
-      if (mounted) setState(() => _durationSec = d.inSeconds);
-    });
+    _subscriptions.add(_player.stream.playing.listen((v) {
+      if (mounted && v != _playing) setState(() => _playing = v);
+    }));
+    _subscriptions.add(_player.stream.position.listen((d) {
+      final sec = d.inSeconds;
+      if (mounted && sec != _positionSec) setState(() => _positionSec = sec);
+    }));
+    _subscriptions.add(_player.stream.duration.listen((d) {
+      final sec = d.inSeconds;
+      if (mounted && sec != _durationSec) setState(() => _durationSec = sec);
+    }));
 
     // Walking on by itself is the point of having neighbours at all: nobody
     // should have to reach for a button when an episode finishes.
-    _player.stream.completed.listen((done) {
-      if (done && mounted) _goTo(widget.nextEpisodeLink);
-    });
+    _subscriptions.add(_player.stream.completed.listen((done) {
+      if (done && mounted && !_disposed) _goTo(widget.nextEpisodeLink);
+    }));
 
     _open();
   }
@@ -92,7 +103,7 @@ class _NativePlayerState extends State<NativePlayer> {
   /// otherwise show on the new one until the stream reports over them.
   Future<void> _open([String? url]) async {
     final target = url ?? widget.url;
-    if (target.isEmpty) return;
+    if (target.isEmpty || _disposed) return;
 
     setState(() {
       _positionSec = 0;
@@ -104,9 +115,12 @@ class _NativePlayerState extends State<NativePlayer> {
     // Duration stays zero until the stream reports it, so waiting for that is
     // what makes a resume position land somewhere real instead of on zero.
     // Bounded because a stream that never reports one would spin forever.
-    for (var waited = 0; waited < 40 && _durationSec <= 0 && mounted; waited++) {
+    for (var waited = 0;
+        waited < 40 && _durationSec <= 0 && mounted && !_disposed;
+        waited++) {
       await Future<void>.delayed(const Duration(milliseconds: 50));
     }
+    if (_disposed) return;
 
     final saved = global.watchEntryFor(widget.episodeLink);
     if (saved != null && saved.positionSec > 0) {
@@ -120,7 +134,7 @@ class _NativePlayerState extends State<NativePlayer> {
   /// Progress is saved first, since [_save] reads the position of whatever is
   /// currently playing and switching would drop it.
   Future<void> _goTo(String? url) async {
-    if (url == null || url.isEmpty) return;
+    if (url == null || url.isEmpty || _disposed) return;
     _save();
     await _open(url);
   }
@@ -155,10 +169,15 @@ class _NativePlayerState extends State<NativePlayer> {
 
   @override
   void dispose() {
+    _disposed = true;
     // Saved before the player goes away, since that is what drops the position.
     _save();
     _hideTimer?.cancel();
-    _player.dispose();
+    for (final sub in _subscriptions) {
+      sub.cancel();
+    }
+    _subscriptions.clear();
+    _focusNode.dispose();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual,
         overlays: SystemUiOverlay.values);
     SystemChrome.setPreferredOrientations([
@@ -168,19 +187,40 @@ class _NativePlayerState extends State<NativePlayer> {
       DeviceOrientation.landscapeRight,
     ]);
     super.dispose();
+    // Let the Video widget unmount before media_kit tears down the controller,
+    // otherwise a late native resize callback notifies a disposed ValueNotifier.
+    Future<void>.microtask(() => _player.dispose());
   }
 
-  void _toggle() => _playing ? _player.pause() : _player.play();
+  void _togglePlay() {
+    if (_playing) {
+      _player.pause();
+    } else {
+      _player.play();
+    }
+  }
 
   void _skip(Duration offset) {
     final pos = _player.state.position + offset;
-    final clamped = pos < Duration.zero ? Duration.zero : pos;
+    final clamped = pos >= Duration.zero ? pos : Duration.zero;
     final max = _player.state.duration;
     _player.seek(clamped > max ? max : clamped);
   }
 
+  void _jump80() => _skip(const Duration(seconds: 80));
+
+  void _onLongPressStart(LongPressStartDetails _) {
+    _player.setRate(2.0);
+    if (mounted) setState(() => _speedBoost = true);
+  }
+
+  void _onLongPressEnd(LongPressEndDetails _) {
+    _player.setRate(1.0);
+    if (mounted) setState(() => _speedBoost = false);
+  }
+
   /// Tapping the video shows or hides the controls, which fade back out.
-  void _onTap() {
+  void _onVideoTap() {
     _hideTimer?.cancel();
     setState(() => _overlayVisible = !_overlayVisible);
     if (_overlayVisible) {
@@ -206,101 +246,278 @@ class _NativePlayerState extends State<NativePlayer> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: Video(controller: _controller, controls: null),
-          ),
-          // Tap anywhere to bring the controls back. Double tap jumps ahead.
-          Positioned.fill(
-            child: GestureDetector(
-              behavior: HitTestBehavior.translucent,
-              onTap: _onTap,
-              onDoubleTap: () => _skip(const Duration(seconds: 10)),
+    return Shortcuts(
+      shortcuts: {
+        const SingleActivator(LogicalKeyboardKey.space): _TogglePlayIntent(),
+        const SingleActivator(LogicalKeyboardKey.arrowLeft):
+            _SkipIntent(const Duration(seconds: -10)),
+        const SingleActivator(LogicalKeyboardKey.arrowRight):
+            _SkipIntent(const Duration(seconds: 30)),
+        const SingleActivator(LogicalKeyboardKey.escape): _CloseIntent(),
+        const SingleActivator(LogicalKeyboardKey.arrowUp):
+            _SkipIntent(Duration.zero),
+      },
+      child: Actions(
+        actions: {
+          _TogglePlayIntent:
+              CallbackAction(onInvoke: (_) => _togglePlay()),
+          _SkipIntent:
+              CallbackAction<_SkipIntent>(onInvoke: (i) => _skip(i.offset)),
+          _CloseIntent: CallbackAction(onInvoke: (_) {
+            _close();
+            return null;
+          }),
+        },
+        child: Focus(
+          focusNode: _focusNode,
+          autofocus: true,
+          child: CallbackShortcuts(
+            bindings: {
+              const SingleActivator(LogicalKeyboardKey.mediaPlay):
+                  _togglePlay,
+              const SingleActivator(LogicalKeyboardKey.mediaPause):
+                  _togglePlay,
+              const SingleActivator(LogicalKeyboardKey.mediaStop):
+                  _togglePlay,
+              const SingleActivator(LogicalKeyboardKey.mediaTrackPrevious):
+                  () => _skip(const Duration(seconds: -10)),
+              const SingleActivator(LogicalKeyboardKey.mediaTrackNext):
+                  () => _skip(const Duration(seconds: 30)),
+            },
+            child: Scaffold(
+              backgroundColor: Colors.black,
+              body: Stack(
+                children: [
+                  Positioned.fill(
+                    child: Video(controller: _controller, controls: null),
+                  ),
+                  // Transparent layer split left/right so double tap seeks
+                  // backwards on the left and forwards on the right. Long
+                  // press anywhere boosts to 2x until released.
+                  Row(
+                    children: [
+                      Expanded(
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.translucent,
+                          onTap: _onVideoTap,
+                          onDoubleTap: () =>
+                              _skip(const Duration(seconds: -10)),
+                          onLongPressStart: _onLongPressStart,
+                          onLongPressEnd: _onLongPressEnd,
+                          onLongPressCancel: () {
+                            _player.setRate(1.0);
+                            if (mounted) {
+                              setState(() => _speedBoost = false);
+                            }
+                          },
+                        ),
+                      ),
+                      Expanded(
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.translucent,
+                          onTap: _onVideoTap,
+                          onDoubleTap: () =>
+                              _skip(const Duration(seconds: 10)),
+                          onLongPressStart: _onLongPressStart,
+                          onLongPressEnd: _onLongPressEnd,
+                          onLongPressCancel: () {
+                            _player.setRate(1.0);
+                            if (mounted) {
+                              setState(() => _speedBoost = false);
+                            }
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                  Positioned(
+                    top: 8,
+                    left: 0,
+                    right: 0,
+                    child: IgnorePointer(
+                      ignoring: !_overlayVisible,
+                      child: AnimatedOpacity(
+                        opacity: _overlayVisible ? 1.0 : 0.0,
+                        duration: const Duration(milliseconds: 300),
+                        child: _buildTopBar(),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    top: 12,
+                    left: 0,
+                    right: 0,
+                    child: AnimatedOpacity(
+                      opacity: _speedBoost && !_overlayVisible ? 1.0 : 0.0,
+                      duration: const Duration(milliseconds: 300),
+                      child: _buildSpeedBadge(),
+                    ),
+                  ),
+                  _buildControlsBar(),
+                ],
+              ),
             ),
           ),
-          if (_overlayVisible) ...[
-            _buildTopBar(),
-            _buildControls(),
-          ],
-        ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildControlsBar() {
+    return Positioned(
+      bottom: 8,
+      left: 8,
+      right: 8,
+      child: IgnorePointer(
+        ignoring: !_overlayVisible,
+        child: AnimatedOpacity(
+          opacity: _overlayVisible ? 1.0 : 0.0,
+          duration: const Duration(milliseconds: 300),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            decoration: const BoxDecoration(
+              color: Color(0x44000000),
+              borderRadius: BorderRadius.all(Radius.circular(100)),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Row(
+              children: [
+                IconButton(
+                  icon: Icon(
+                    _playing ? Icons.pause : Icons.play_arrow,
+                    color: Colors.white,
+                    size: 28,
+                  ),
+                  onPressed: _togglePlay,
+                  tooltip: _playing ? 'Pause' : 'Play',
+                ),
+                Expanded(
+                  child: SliderTheme(
+                    data: SliderThemeData(
+                      trackHeight: 3,
+                      thumbShape:
+                          const RoundSliderThumbShape(enabledThumbRadius: 6),
+                      overlayShape:
+                          const RoundSliderOverlayShape(overlayRadius: 12),
+                      activeTrackColor: Theme.of(context).colorScheme.primary,
+                      inactiveTrackColor: Theme.of(context)
+                          .colorScheme
+                          .primary
+                          .withValues(alpha: 0.16),
+                      thumbColor: Theme.of(context).colorScheme.primary,
+                      overlayColor: Theme.of(context)
+                          .colorScheme
+                          .primary
+                          .withValues(alpha: 0.16),
+                    ),
+                    child: Slider(
+                      value: _durationSec > 0
+                          ? (_positionSec / _durationSec).clamp(0.0, 1.0)
+                          : 0.0,
+                      onChanged: (v) {
+                        _player.seek(
+                            Duration(seconds: (v * _durationSec).round()));
+                      },
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSpeedBadge() {
+    return const Center(
+      child: Material(
+        color: Color(0x44000000),
+        shape: StadiumBorder(),
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          child: Text(
+            '2x',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
       ),
     );
   }
 
   Widget _buildTopBar() {
-    return Positioned(
-      top: 8,
-      left: 8,
-      right: 8,
-      child: SafeArea(
-        bottom: false,
-        child: Row(
-          children: [
-            Material(
+    return SafeArea(
+      bottom: false,
+      child: Row(
+        children: [
+          const SizedBox(width: 8),
+          Material(
+            color: const Color(0x44000000),
+            shape: const CircleBorder(),
+            child: IconButton(
+              icon: const Icon(Icons.close, color: Colors.white, size: 24),
+              onPressed: _close,
+              tooltip: 'Close',
+            ),
+          ),
+          const Spacer(),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
               color: const Color(0x44000000),
-              shape: const CircleBorder(),
-              child: IconButton(
-                icon: const Icon(Icons.close, color: Colors.white),
-                onPressed: _close,
-                tooltip: 'Close',
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(
+              '${_format(_positionSec)} / ${_format(_durationSec)}',
+              style: const TextStyle(color: Colors.white, fontSize: 13),
+            ),
+          ),
+          if (_speedBoost)
+            Padding(
+              padding: const EdgeInsets.only(left: 4),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: const Color(0x44000000),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Text(
+                  '2x',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
             ),
-            const Spacer(),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: const Color(0x44000000),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                '${_format(_positionSec)} / ${_format(_durationSec)}',
-                style: const TextStyle(color: Colors.white, fontSize: 13),
-              ),
+          const Spacer(),
+          Material(
+            color: const Color(0x44000000),
+            shape: const CircleBorder(),
+            child: IconButton(
+              icon: const Icon(Icons.fast_forward, color: Colors.white, size: 24),
+              onPressed: _jump80,
+              tooltip: 'Skip 80s',
             ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildControls() {
-    return Positioned(
-      bottom: 8,
-      left: 8,
-      right: 8,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8),
-        decoration: BoxDecoration(
-          color: const Color(0x44000000),
-          borderRadius: BorderRadius.circular(100),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Row(
-          children: [
-            IconButton(
-              icon: Icon(
-                _playing ? Icons.pause : Icons.play_arrow,
-                color: Colors.white,
-              ),
-              onPressed: _toggle,
-              tooltip: _playing ? 'Pause' : 'Play',
-            ),
-            Expanded(
-              child: Slider(
-                value: _durationSec > 0
-                    ? (_positionSec / _durationSec).clamp(0.0, 1.0)
-                    : 0.0,
-                onChanged: (v) =>
-                    _player.seek(Duration(seconds: (v * _durationSec).round())),
-              ),
-            ),
-          ],
-        ),
+          ),
+          const SizedBox(width: 8),
+        ],
       ),
     );
   }
 }
 
+class _TogglePlayIntent extends Intent {}
+
+class _SkipIntent extends Intent {
+  final Duration offset;
+  const _SkipIntent(this.offset);
+}
+
+class _CloseIntent extends Intent {}
