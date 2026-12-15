@@ -66,6 +66,15 @@ class _SettingsState extends State<Settings> {
             onChanged: (bool? value) => updateHideDUB(value),
             value: hideDUB,
           ),
+          SwitchListTile(
+            title: Text('Ask which player to use'),
+            subtitle: Text('Show built-in vs other apps prompt on Android'),
+            value: global.askPlayerChoice,
+            onChanged: (value) {
+              global.askPlayerChoice = value;
+              setState(() {});
+            },
+          ),
           ListTile(
             title: Text('Text size'),
             subtitle: _FontScaleSlider(),

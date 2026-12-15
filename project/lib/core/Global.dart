@@ -36,6 +36,15 @@ class Global {
     prefs.setBool(hideDubAnime, _hideDUB ?? false);
   }
 
+  /// Whether Android should ask built-in player vs other apps before playing.
+  /// Off by default so a tap plays immediately in the native player.
+  bool _askPlayerChoice = false;
+  bool get askPlayerChoice => _askPlayerChoice;
+  set askPlayerChoice(bool value) {
+    _askPlayerChoice = value;
+    prefs.setBool(askPlayerChoiceKey, value);
+  }
+
   /// Text size multiplier. Pages read this back through [MediaQuery] and reflow
   /// their grids around it, so big text gives fewer larger cards instead of
   /// clipped ones.
@@ -162,6 +171,7 @@ class Global {
   final watchHistory = 'AnimeGo:WatchHistory';
   final favouriteAnime = 'AnimeGo:FavouriteAnime';
   final hideDubAnime = 'AnimeGo:HideDUB';
+  final askPlayerChoiceKey = 'AnimeGo:AskPlayerChoice';
   final lastUpdateDate = 'AnimeGo:LastUpdateDate';
   final fontScaleKey = 'AnimeGo:FontScale';
   final forceDarkKey = 'AnimeGo:ForceDark';
@@ -202,6 +212,7 @@ class Global {
 
       // Set to false by default
       this._hideDUB = prefs.getBool(hideDubAnime) ?? false;
+      this._askPlayerChoice = prefs.getBool(askPlayerChoiceKey) ?? false;
 
       // Appearance. Both stay at their defaults when nothing was saved.
       this._fontScale = prefs.getDouble(fontScaleKey) ?? 1.0;

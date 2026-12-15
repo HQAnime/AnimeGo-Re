@@ -16,6 +16,35 @@ class NativeBridge {
   /// The bypass is only implemented on Android for now.
   static bool get isSupported => !kIsWeb && Platform.isAndroid;
 
+  /// Windows has a tiny native WebView2 window that can play embed pages.
+  static bool get supportsDesktopWebView => !kIsWeb && Platform.isWindows;
+
+  /// Plays [url] in the native WebView window on Windows.
+  ///
+  /// Returns `ok`, `missing` when the WebView2 runtime is not installed, or
+  /// `failed` when the window could not be opened.
+  static Future<String> openWebPlayer({
+    required String url,
+    String? title,
+    String? script,
+  }) async {
+    if (!supportsDesktopWebView || url.isEmpty) return 'failed';
+    try {
+      final result = await _channel.invokeMethod<String>(
+        'openWebPlayer',
+        <String, dynamic>{
+          'url': url,
+          if (title != null && title.isNotEmpty) 'title': title,
+          if (script != null && script.isNotEmpty) 'script': script,
+        },
+      );
+      return result ?? 'failed';
+    } catch (e) {
+      print('NativeBridge.openWebPlayer failed: $e');
+      return 'failed';
+    }
+  }
+
   /// Runs the browser check for [link] and returns `[cookie, userAgent]`.
   ///
   /// Both entries are empty when the platform is unsupported or the user

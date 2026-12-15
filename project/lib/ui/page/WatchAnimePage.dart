@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:animego/core/Util.dart';
 import 'package:animego/core/model/VideoServer.dart';
+import 'package:animego/core/native/NativeBridge.dart';
 import 'package:animego/core/web/WebViewScripts.dart';
 import 'package:animego/ui/widget/NativePlayer.dart';
 import 'package:flutter/material.dart';
@@ -32,6 +33,15 @@ class _WatchAnimePageState extends State<WatchAnimePage> {
   /// the WebView to do but wrap it in Chromium. iOS stays on the WebView: the
   /// media_kit ios lib is not wired up here.
   late final bool _useNative = !widget.video.isEmbed && !Util.isIOS();
+
+  /// Embed pages on Windows use the native WebView2 window instead of
+  /// webview_flutter, since that plugin has no Windows implementation.
+  late final bool _useDesktopWebView =
+      widget.video.isEmbed && NativeBridge.supportsDesktopWebView;
+
+  bool _openingDesktop = false;
+  bool _desktopOpened = false;
+  String? _desktopError;
 
   void _setupWebViewController() {
     final isEmbed = widget.video.isEmbed;
@@ -105,6 +115,11 @@ class _WatchAnimePageState extends State<WatchAnimePage> {
     // The native player sets its own orientation and system UI, so only the
     // WebView path needs it here.
     if (_useNative) return;
+    if (_useDesktopWebView) {
+      _openingDesktop = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _openDesktopPlayer());
+      return;
+    }
     // Desktop has no WebView implementation; the fallback screen handles it.
     if (!Util.supportsWebView()) return;
 
@@ -119,9 +134,43 @@ class _WatchAnimePageState extends State<WatchAnimePage> {
     _setupWebViewController();
   }
 
+  /// Opens the embed link in the native Windows WebView2 window, then leaves
+  /// this route so playback is not hidden behind an extra Flutter page.
+  Future<void> _openDesktopPlayer() async {
+    if (!mounted) return;
+    setState(() {
+      _openingDesktop = true;
+      _desktopOpened = false;
+      _desktopError = null;
+    });
+
+    final result = await NativeBridge.openWebPlayer(
+      url: widget.video.link ?? '',
+      title: widget.video.episodeName ?? widget.video.title ?? 'AnimeGo Player',
+      script: WebViewScripts.adBlock,
+    );
+    if (!mounted) return;
+
+    if (result == 'ok') {
+      setState(() {
+        _openingDesktop = false;
+        _desktopOpened = true;
+      });
+      final popped = await Navigator.of(context).maybePop();
+      if (!mounted) return;
+      if (!popped) setState(() => _desktopOpened = true);
+      return;
+    }
+
+    setState(() {
+      _openingDesktop = false;
+      _desktopError = result;
+    });
+  }
+
   @override
   void dispose() {
-    if (_useNative || !Util.supportsWebView()) {
+    if (_useNative || _useDesktopWebView || !Util.supportsWebView()) {
       super.dispose();
       return;
     }
@@ -157,6 +206,10 @@ class _WatchAnimePageState extends State<WatchAnimePage> {
       );
     }
 
+    if (_useDesktopWebView) {
+      return _buildDesktopWebView();
+    }
+
     if (!Util.supportsWebView()) {
       return _buildNoWebView();
     }
@@ -172,6 +225,60 @@ class _WatchAnimePageState extends State<WatchAnimePage> {
           : WebViewWidget(
               controller: _controller,
             ),
+    );
+  }
+
+  Widget _buildDesktopWebView() {
+    final link = widget.video.link;
+    final title = widget.video.episodeName ?? widget.video.title ?? 'Playback';
+    final message = _desktopError == 'missing'
+        ? 'The built-in player needs Microsoft Edge WebView2 Runtime. '
+            'Install it, or open this server in your browser.'
+        : 'Could not open the built-in player window.';
+
+    return Scaffold(
+      appBar: AppBar(title: Text(title)),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (_openingDesktop) ...[
+                const CircularProgressIndicator(),
+                const SizedBox(height: 12),
+                const Text('Opening player window...'),
+              ] else ...[
+                Icon(
+                  _desktopOpened
+                      ? Icons.play_circle_outline
+                      : Icons.open_in_browser,
+                  size: 48,
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  _desktopOpened ? 'Playing in the player window' : message,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  icon: const Icon(Icons.refresh),
+                  label: Text(_desktopOpened ? 'Open again' : 'Try again'),
+                  onPressed: _openDesktopPlayer,
+                ),
+                const SizedBox(height: 8),
+                TextButton.icon(
+                  icon: const Icon(Icons.open_in_new),
+                  label: const Text('Open in browser'),
+                  onPressed: link == null || link.isEmpty
+                      ? null
+                      : () => launchUrlString(link),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
     );
   }
 

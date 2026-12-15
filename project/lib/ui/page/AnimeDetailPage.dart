@@ -1,9 +1,12 @@
+import 'dart:math';
+
 import 'package:animego/core/Global.dart';
 import 'package:animego/core/model/AnimeDetailedInfo.dart';
 import 'package:animego/core/model/AnimeGenre.dart';
 import 'package:animego/core/model/BasicAnime.dart';
 import 'package:animego/core/model/EpisodeSection.dart';
 import 'package:animego/core/model/EpisodelInfo.dart';
+import 'package:animego/core/model/WatchEntry.dart';
 import 'package:animego/core/source/SourceManager.dart';
 import 'package:animego/ui/page/CategoryPage.dart';
 import 'package:animego/ui/page/EpisodePage.dart';
@@ -32,37 +35,206 @@ class AnimeDetailPage extends StatefulWidget {
 class _AnimeDetailPageState extends State<AnimeDetailPage> {
   bool loading = true;
   bool loadingEpisode = false;
-  String? currEpisode;
   AnimeDetailedInfo? info;
   List<EpisodeInfo> episodes = [];
-  final global = Global();
-
+  List<List<EpisodeInfo>> chunks = [];
+  int chunkIndex = 0;
+  String? currEpisode;
   bool isFavourite = false;
+
+  final global = Global();
+  final _currentKey = GlobalKey();
 
   @override
   void initState() {
     super.initState();
+    Global.historyNotifier.addListener(_onHistoryChanged);
+    _loadDetail();
+  }
 
-    // Load data here
+  @override
+  void dispose() {
+    Global.historyNotifier.removeListener(_onHistoryChanged);
+    super.dispose();
+  }
+
+  void _onHistoryChanged() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _loadDetail() async {
     final target = widget.info;
     if (target == null) {
-      setState(() {
-        this.loading = false;
-      });
+      setState(() => loading = false);
       return;
     }
-    SourceManager().detailWithFallback(target).then((detail) {
-      setState(() {
-        this.loading = false;
-        this.info = detail;
-        this.isFavourite = global.isFavourite(widget.info);
 
-        // Auto load if there is only one section
-        if (info?.episodes.length == 1) {
-          this.loadEpisode(info?.episodes.first);
-        }
-      });
+    setState(() => loading = true);
+    AnimeDetailedInfo? detail;
+    try {
+      detail = await SourceManager().detailWithFallback(target);
+    } catch (_) {
+      detail = null;
+    }
+    if (!mounted) return;
+
+    setState(() {
+      loading = false;
+      info = detail;
+      isFavourite = global.isFavourite(widget.info);
     });
+
+    // Auto load if there is only one section.
+    if (detail != null && detail.episodes.length == 1) {
+      await _loadEpisodes(detail.episodes.first);
+    }
+  }
+
+  Future<void> _loadEpisodes(EpisodeSection section) async {
+    if (loadingEpisode) return;
+    setState(() {
+      loadingEpisode = true;
+      currEpisode = section.episodeStart;
+    });
+
+    List<EpisodeInfo> list = [];
+    try {
+      list = await SourceManager().active.episodes(section);
+    } catch (_) {
+      list = [];
+    }
+    if (!mounted) return;
+
+    final newChunks = chunkEpisodes(list);
+    final last = _lastWatchedEntry(list);
+    var startChunk = 0;
+    if (last != null) {
+      final idx = list.indexWhere((e) => e.link == last.episodeLink);
+      if (idx >= 0) startChunk = idx ~/ 50;
+    }
+
+    setState(() {
+      episodes = list;
+      chunks = newChunks;
+      chunkIndex =
+          newChunks.isEmpty ? 0 : startChunk.clamp(0, newChunks.length - 1);
+      loadingEpisode = false;
+      // Long shows (Conan, One Piece) do not always carry a total on the
+      // detail page. The loaded list is the real count, so use it to fix
+      // the range label instead of leaving "1 -".
+      if (list.isNotEmpty && (section.episodeEnd == null || section.episodeEnd!.isEmpty)) {
+        section.episodeEnd = '${list.length}';
+      }
+      if (list.isNotEmpty &&
+          (info?.lastEpisode == null || info!.lastEpisode!.isEmpty)) {
+        info!.lastEpisode = '${list.length}';
+      }
+    });
+
+    if (list.isNotEmpty) _scrollToCurrent();
+  }
+
+  void _scrollToCurrent() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final ctx = _currentKey.currentContext;
+      if (ctx != null) {
+        Scrollable.ensureVisible(
+          ctx,
+          alignment: 0.4,
+          duration: const Duration(milliseconds: 300),
+        );
+      }
+    });
+  }
+
+  String _normalize(String? value) =>
+      (value ?? '').toLowerCase().replaceAll(RegExp(r'\s+'), ' ').trim();
+
+  bool _isSameAnime(WatchEntry entry) {
+    final title = _normalize(info?.name ?? widget.info?.name);
+    if (title.isEmpty) return false;
+    final entryTitle = _normalize(
+      entry.animeName ?? WatchEntry.animeTitle(entry.episodeName) ?? '',
+    );
+    return entryTitle == title;
+  }
+
+  /// Most recent history entry for this show, or one whose episode is in
+  /// [list]. History is already ordered newest first.
+  WatchEntry? _lastWatchedEntry(List<EpisodeInfo> list) {
+    final links = list.map((e) => e.link).whereType<String>().toSet();
+    for (final entry in global.historyList) {
+      if (links.contains(entry.episodeLink) || _isSameAnime(entry)) {
+        return entry;
+      }
+    }
+    return null;
+  }
+
+  Map<String, WatchEntry> get _historyByLink => {
+        for (final entry in global.historyList) entry.episodeLink: entry,
+      };
+
+  String? get _currentLink => _lastWatchedEntry(episodes)?.episodeLink;
+
+  String _episodeLabel(EpisodeInfo episode, {int? index}) {
+    final name = episode.name?.trim() ?? '';
+    if (name.isEmpty) return index == null ? 'Episode' : 'Episode ${index + 1}';
+    if (RegExp(r'^\d+$').hasMatch(name)) return 'Episode $name';
+    return name;
+  }
+
+  String _formatSec(int sec) {
+    final m = (sec ~/ 60).toString().padLeft(2, '0');
+    final s = (sec % 60).toString().padLeft(2, '0');
+    return '$m:$s';
+  }
+
+  Widget _buildContinueButton() {
+    if (episodes.isEmpty) return const SizedBox.shrink();
+
+    final last = _lastWatchedEntry(episodes);
+    final historyEpisode = last == null
+        ? null
+        : episodes.where((e) => e.link == last.episodeLink).firstOrNull;
+    final target = historyEpisode ??
+        (last != null
+            ? EpisodeInfo.create(
+                name: WatchEntry.episodeNumber(last.episodeName),
+                link: last.episodeLink,
+              )
+            : episodes.first);
+
+    final label = _episodeLabel(target);
+    final verb = last == null ? 'Watch' : (last.done ? 'Rewatch' : 'Continue');
+    final time = (last != null && !last.done && last.positionSec > 0)
+        ? ' · ${_formatSec(last.positionSec)}'
+        : '';
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: SizedBox(
+        width: double.infinity,
+        child: FilledButton.icon(
+          key: const Key('continue-button'),
+          onPressed: () => _openEpisode(target),
+          icon: Icon(last != null && !last.done
+              ? Icons.play_arrow
+              : Icons.play_arrow_outlined),
+          label: Text('$verb $label$time'),
+        ),
+      ),
+    );
+  }
+
+  void _openEpisode(EpisodeInfo episode) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) {
+        return EpisodePage(info: episode);
+      }),
+    );
   }
 
   @override
@@ -95,26 +267,81 @@ class _AnimeDetailPageState extends State<AnimeDetailPage> {
         child: CircularProgressIndicator(),
       );
     }
+    if (info == null) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Text('Could not load this anime'),
+            const SizedBox(height: 8),
+            FilledButton.icon(
+              onPressed: _loadDetail,
+              icon: const Icon(Icons.refresh),
+              label: const Text('Try again'),
+            ),
+          ],
+        ),
+      );
+    }
     return ListView(
       children: <Widget>[
         AnimeDetailHeader(
           info: info,
           onCategoryTap: openCategory,
         ),
-        SearchAnimeButton(name: widget.info?.name),
+        _buildContinueButton(),
         _episodeListTitle(),
-        EpisodeSectionChips(
-          sections: info?.episodes ?? [],
-          selected: currEpisode,
-          enabled: !loadingEpisode,
-          onTap: loadEpisode,
-        ),
-        _episodeButtons(),
+        if (loadingEpisode && chunks.isEmpty)
+          const Center(
+            child: Padding(
+              padding: EdgeInsets.all(16),
+              child: CircularProgressIndicator(),
+            ),
+          )
+        else if (chunks.isNotEmpty) ...[
+          if (loadingEpisode) const LinearProgressIndicator(),
+          EpisodeSectionChips(
+            labels: [
+              for (var i = 0; i < chunks.length; i++)
+                '${i * 50 + 1} - ${min((i + 1) * 50, episodes.length)}',
+            ],
+            selectedIndex: chunkIndex,
+            enabled: !loadingEpisode,
+            onTap: (i) => setState(() => chunkIndex = i),
+          ),
+          EpisodeButtonList(
+            episodes: chunks[chunkIndex],
+            history: _historyByLink,
+            currentLink: _currentLink,
+            currentKey: _currentKey,
+            onTap: _openEpisode,
+          ),
+        ] else if ((info?.episodes.length ?? 0) > 1)
+          EpisodeSectionChips(
+            labels: [
+              for (final e in info!.episodes)
+                if ((e.episodeEnd ?? '').isEmpty ||
+                    e.episodeEnd == e.episodeStart)
+                  e.episodeStart ?? '?'
+                else
+                  '${e.episodeStart} - ${e.episodeEnd}',
+            ],
+            selectedIndex: null,
+            enabled: !loadingEpisode,
+            onTap: (i) => _loadEpisodes(info!.episodes[i]),
+          )
+        else
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: Center(child: Text('No episodes found')),
+          ),
         AnimeGenreChips(
           genres: info?.genre ?? [],
           onTap: openGenre,
         ),
         _summaryTile(),
+        SearchAnimeButton(name: widget.info?.name),
+        const SizedBox(height: 16),
       ],
     );
   }
@@ -136,26 +363,6 @@ class _AnimeDetailPageState extends State<AnimeDetailPage> {
         'Episode List',
         textAlign: TextAlign.center,
         style: TextStyle(fontSize: 16),
-      ),
-    );
-  }
-
-  Widget _episodeButtons() {
-    if (currEpisode == null) {
-      return Container();
-    }
-    if (loadingEpisode) {
-      return Center(
-        child: CircularProgressIndicator(),
-      );
-    }
-    return EpisodeButtonList(
-      episodes: episodes,
-      onTap: (episode) => Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) {
-          return EpisodePage(info: episode);
-        }),
       ),
     );
   }
@@ -191,33 +398,8 @@ class _AnimeDetailPageState extends State<AnimeDetailPage> {
       }),
     );
   }
+}
 
-  void loadEpisode(EpisodeSection? e) {
-    // Don't update if the selection is the same
-    if (e?.episodeStart == this.currEpisode) return;
-
-    setState(() {
-      this.currEpisode = e?.episodeStart;
-      this.loadingEpisode = true;
-    });
-
-    if (e == null) return;
-    SourceManager().active.episodes(e).then((list) {
-      if (!mounted) return;
-      setState(() {
-        this.episodes = list;
-        this.loadingEpisode = false;
-        // Long shows (Conan, One Piece) do not always carry a total on the
-        // detail page. The loaded list is the real count, so use it to fix
-        // the range label instead of leaving "1 -".
-        if (list.isNotEmpty && (e.episodeEnd == null || e.episodeEnd!.isEmpty)) {
-          e.episodeEnd = '${list.length}';
-        }
-        if (list.isNotEmpty &&
-            (info?.lastEpisode == null || info!.lastEpisode!.isEmpty)) {
-          info!.lastEpisode = '${list.length}';
-        }
-      });
-    });
-  }
+extension _FirstOrNull<T> on Iterable<T> {
+  T? get firstOrNull => isEmpty ? null : first;
 }
