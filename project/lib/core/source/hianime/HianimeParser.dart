@@ -156,7 +156,13 @@ class HianimeParser {
   }
 
   static String? _parseTotalEpisodes(Document doc) {
-    final eps = doc.getElementsByClassName('tick-eps');
+    // Only trust the tick on the anime's own header. The page also has
+    // related/trending cards with their own tick-eps, and reading the first
+    // one on the page gave Conan "25" instead of its actual episode count.
+    final detail = doc.getElementsByClassName('anisc-detail');
+    final scope = detail.isNotEmpty ? detail.first : doc.documentElement;
+    if (scope == null) return null;
+    final eps = scope.getElementsByClassName('tick-eps');
     if (eps.isEmpty) return null;
     return eps.first.text.trim();
   }

@@ -30,10 +30,6 @@ class SearchAnimeButton extends StatelessWidget {
           child: Text('Google'),
         ),
         AnimeFlatButton(
-          onPressed: () => _open('https://duckduckgo.com/', {'q': query}),
-          child: Text('DuckDuckGo'),
-        ),
-        AnimeFlatButton(
           onPressed: () => _open(
             'https://chatgpt.com/',
             {'q': _chatGptPrompt.replaceAll('{name}', query)},

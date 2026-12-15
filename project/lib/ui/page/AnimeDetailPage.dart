@@ -102,11 +102,6 @@ class _AnimeDetailPageState extends State<AnimeDetailPage> {
           onCategoryTap: openCategory,
         ),
         SearchAnimeButton(name: widget.info?.name),
-        AnimeGenreChips(
-          genres: info?.genre ?? [],
-          onTap: openGenre,
-        ),
-        _summaryTile(),
         _episodeListTitle(),
         EpisodeSectionChips(
           sections: info?.episodes ?? [],
@@ -115,6 +110,11 @@ class _AnimeDetailPageState extends State<AnimeDetailPage> {
           onTap: loadEpisode,
         ),
         _episodeButtons(),
+        AnimeGenreChips(
+          genres: info?.genre ?? [],
+          onTap: openGenre,
+        ),
+        _summaryTile(),
       ],
     );
   }
@@ -203,9 +203,20 @@ class _AnimeDetailPageState extends State<AnimeDetailPage> {
 
     if (e == null) return;
     SourceManager().active.episodes(e).then((list) {
+      if (!mounted) return;
       setState(() {
         this.episodes = list;
         this.loadingEpisode = false;
+        // Long shows (Conan, One Piece) do not always carry a total on the
+        // detail page. The loaded list is the real count, so use it to fix
+        // the range label instead of leaving "1 -".
+        if (list.isNotEmpty && (e.episodeEnd == null || e.episodeEnd!.isEmpty)) {
+          e.episodeEnd = '${list.length}';
+        }
+        if (list.isNotEmpty &&
+            (info?.lastEpisode == null || info!.lastEpisode!.isEmpty)) {
+          info!.lastEpisode = '${list.length}';
+        }
       });
     });
   }

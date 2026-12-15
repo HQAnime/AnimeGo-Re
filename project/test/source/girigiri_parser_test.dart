@@ -65,6 +65,10 @@ void main() {
       expect(detail.name, '鬼灭之刃 柱训练篇');
       expect(detail.released, '2024');
       expect(detail.category, '恐怖 · 动作 · 热血');
+      expect(
+        detail.genre.map((g) => g.getAnimeGenreName()),
+        ['恐怖', '动作', '热血'],
+      );
       expect(detail.episodes.single.payload, '26109');
     });
 
@@ -335,6 +339,22 @@ void main() {
 
       expect(results, isEmpty);
       expect(calls, 0);
+    });
+
+    test('chinese genre tags from detail pages work directly', () async {
+      SharedPreferences.setMockInitialValues({});
+      String? seenUrl;
+      final source = GirigiriSource(
+        client: _FakeClient((url) {
+          seenUrl = url;
+          return _search;
+        }),
+      );
+
+      final results = await source.genre('动作');
+
+      expect(results, hasLength(2));
+      expect(Uri.parse(seenUrl!).queryParameters['vod_class'], '动作');
     });
   });
 }

@@ -156,7 +156,11 @@ class GirigiriSource extends AnimeSource {
 
   @override
   Future<List<AnimeInfo>> genre(String genre, {int page = 1}) {
-    final vodClass = _genreClasses[genre.trim()];
+    final name = genre.trim();
+    // Detail pages hand back the Chinese tags directly; GenreList hands back
+    // English names. Accept both.
+    final vodClass = _genreClasses[name] ??
+        (_genreClasses.containsValue(name) ? name : null);
     if (vodClass == null) return Future.value([]);
     return _list('', page, vodClass: vodClass);
   }

@@ -30,7 +30,7 @@ class EpisodeSectionChips extends StatelessWidget {
                 child: Padding(
                   padding: const EdgeInsets.all(4),
                   child: Text(
-                    '${section.episodeStart} - ${section.episodeEnd}',
+                    _label(section),
                     style: TextStyle(
                       decoration: selected == section.episodeStart
                           ? TextDecoration.underline
@@ -43,5 +43,13 @@ class EpisodeSectionChips extends StatelessWidget {
           )
           .toList(growable: false),
     );
+  }
+
+  String _label(EpisodeSection section) {
+    final start = section.episodeStart ?? '';
+    final end = section.episodeEnd ?? '';
+    if (start.isEmpty) return end;
+    if (end.isEmpty || end == start) return start;
+    return '$start - $end';
   }
 }

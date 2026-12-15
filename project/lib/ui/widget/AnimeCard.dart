@@ -12,8 +12,13 @@ class AnimeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final name = info.name ?? 'Unknown';
+    final episode = info.episode;
+    final tip = episode == null || episode.isEmpty
+        ? 'Watch $name'
+        : 'Watch $name\n$episode';
     return Tooltip(
-      message: 'Watch ${info.name}',
+      message: tip,
       child: Column(
         children: <Widget>[
           // Expanded instead of AspectRatio so the image shrinks when the

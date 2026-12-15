@@ -141,4 +141,17 @@ void main() {
 
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('tooltip includes the title and the blue badge text',
+      (tester) async {
+    await _pumpCard(
+      tester,
+      info: _info(name: 'Case Closed', episode: '01:00 Ep11'),
+      cell: const Size(160, 240),
+    );
+
+    final tooltip = tester.widget<Tooltip>(find.byType(Tooltip));
+    expect(tooltip.message, contains('Case Closed'));
+    expect(tooltip.message, contains('01:00 Ep11'));
+  });
 }

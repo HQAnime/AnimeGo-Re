@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:animego/core/model/AnimeDetailedInfo.dart';
+import 'package:animego/core/model/AnimeGenre.dart';
 import 'package:animego/core/model/AnimeInfo.dart';
 import 'package:animego/core/model/EpisodeSection.dart';
 import 'package:animego/core/model/EpisodelInfo.dart';
@@ -37,6 +38,7 @@ class GirigiriParser {
       name: name,
       summary: _plainText(info['vod_content']?.toString()),
       category: _joinTags(info['vod_class']),
+      genre: _genres(info['vod_class']),
       released: info['vod_year']?.toString(),
       status: info['vod_remarks']?.toString(),
       // One section holding the whole play list. The payload is the vod id so
@@ -148,6 +150,17 @@ class GirigiriParser {
         .join('\n');
 
     return text.isEmpty ? null : text;
+  }
+
+  /// Split `恐怖,动作` into tappable genre chips.
+  static List<AnimeGenre> _genres(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return [];
+    return raw
+        .split(',')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .map(AnimeGenre.new)
+        .toList(growable: false);
   }
 
   /// `恐怖,动作` becomes `恐怖 · 动作` for a subtitle.
