@@ -6,7 +6,7 @@ import 'package:animego/ui/page/ListPage.dart';
 import 'package:animego/ui/page/SeasonalAnime.dart';
 import 'package:animego/ui/widget/AnimeGrid.dart';
 import 'package:animego/core/AppLocalizations.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A [ListTile] whose title and subtitle are both centered.
 class CenteredListTile extends StatelessWidget {

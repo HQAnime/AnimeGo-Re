@@ -8,7 +8,7 @@ import 'package:animego/ui/widget/AnimeGrid.dart';
 import 'package:animego/ui/widget/AppInputHandler.dart';
 import 'package:animego/ui/widget/FocusOutline.dart';
 import 'package:animego/core/AppLocalizations.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gamepads/gamepads.dart';

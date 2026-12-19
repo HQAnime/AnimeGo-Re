@@ -1,6 +1,6 @@
 import 'package:animego/core/AppLocalizations.dart';
 import 'package:animego/core/model/AnimeInfo.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// AnimeCard class
 class AnimeCard extends StatelessWidget {

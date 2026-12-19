@@ -12,7 +12,7 @@ import 'package:animego/ui/page/WebSourcePage.dart';
 import 'package:animego/ui/widget/AnimeGrid.dart';
 import 'package:animego/ui/widget/GenreList.dart';
 import 'package:animego/ui/widget/SourcePickerButton.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Search and browse past anime on the active source.
 ///

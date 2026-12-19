@@ -3,7 +3,7 @@ import 'dart:math';
 import 'package:animego/core/model/EpisodelInfo.dart';
 import 'package:animego/core/model/WatchEntry.dart';
 import 'package:animego/ui/widget/FocusOutline.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Split [episodes] into chunks of at most [size] so long shows stay quick
 /// to render and easy to scan.

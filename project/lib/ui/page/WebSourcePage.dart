@@ -1,7 +1,7 @@
 import 'package:animego/core/AppLocalizations.dart';
 import 'package:animego/core/source/AnimeSource.dart';
 import 'package:animego/core/web/WebViewScripts.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 

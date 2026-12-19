@@ -1,7 +1,7 @@
 import 'package:animego/core/AppLocalizations.dart';
 import 'package:animego/core/Global.dart';
 import 'package:animego/ui/page/AnimeDetailPage.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Favourite class
 class Favourite extends StatelessWidget {

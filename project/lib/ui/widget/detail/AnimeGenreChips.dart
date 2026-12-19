@@ -1,6 +1,6 @@
 import 'package:animego/core/model/AnimeGenre.dart';
 import 'package:animego/ui/widget/FocusOutline.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Compact genre chips for the anime detail header.
 class AnimeGenreChips extends StatelessWidget {

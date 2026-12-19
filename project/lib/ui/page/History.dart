@@ -3,7 +3,7 @@ import 'package:animego/core/Global.dart';
 import 'package:animego/core/model/BasicAnime.dart';
 import 'package:animego/core/model/WatchEntry.dart';
 import 'package:animego/ui/page/EpisodePage.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Watch history, grouped by anime with the newest group first.
 class History extends StatefulWidget {

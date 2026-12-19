@@ -1,7 +1,7 @@
 import 'package:animego/core/model/AnimeGenre.dart';
 import 'package:animego/ui/page/GenrePage.dart';
 import 'package:animego/ui/widget/AnimeFlatButton.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The full genre list, rendered as tappable chips.
 class GenreList extends StatelessWidget {

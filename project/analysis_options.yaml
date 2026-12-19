@@ -6,6 +6,12 @@
 # invoked from the command line by running `flutter analyze`.
 
 # Recommended lints for Flutter apps, packages, and plugins.
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+    - windows/**
 include: package:flutter_lints/flutter.yaml
 
 linter:

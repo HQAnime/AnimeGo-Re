@@ -2,7 +2,7 @@ import 'package:animego/core/AppLocalizations.dart';
 import 'package:animego/core/Util.dart';
 import 'package:animego/core/source/AnimeSource.dart';
 import 'package:animego/core/source/SourceManager.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// App bar button that shows the active streaming source and lets you switch.
 ///

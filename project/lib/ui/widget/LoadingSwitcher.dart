@@ -1,5 +1,5 @@
 import 'package:animego/core/Util.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// LoadingSwitcher class
 class LoadingSwitcher extends StatefulWidget {

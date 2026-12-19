@@ -8,7 +8,7 @@ import 'package:animego/core/model/GithubUpdate.dart';
 import 'package:animego/core/model/WatchEntry.dart';
 import 'package:animego/core/parser/UpdateParser.dart';
 import 'package:animego/ui/widget/AnimeFlatButton.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 

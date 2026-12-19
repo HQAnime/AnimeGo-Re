@@ -6,7 +6,7 @@ import 'package:animego/core/model/VideoServer.dart';
 import 'package:animego/core/native/NativeBridge.dart';
 import 'package:animego/core/web/WebViewScripts.dart';
 import 'package:animego/ui/widget/NativePlayer.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 import 'package:webview_flutter/webview_flutter.dart';

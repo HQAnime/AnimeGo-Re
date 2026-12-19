@@ -2,7 +2,7 @@ import 'package:animego/core/AppLocalizations.dart';
 import 'package:animego/ui/page/Favourite.dart';
 import 'package:animego/ui/page/NyaaPage.dart';
 import 'package:animego/ui/page/Settings.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Extras that are not day-to-day destinations: favourites, torrents,
 /// settings. Kept as a list so adding another tool is one tile.

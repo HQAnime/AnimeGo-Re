@@ -30,7 +30,7 @@ android {
     defaultConfig {
         applicationId "com.yihengquan.gogoanime"
         minSdkVersion flutter.minSdkVersion
-        targetSdkVersion 35
+        targetSdkVersion 36
         versionCode 14000
         versionName "1.4.0"
     }

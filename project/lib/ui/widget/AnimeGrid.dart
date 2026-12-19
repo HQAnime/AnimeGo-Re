@@ -12,7 +12,7 @@ import 'package:animego/ui/widget/AnimeCard.dart';
 import 'package:animego/ui/widget/FocusOutline.dart';
 import 'package:animego/ui/widget/LoadingSwitcher.dart';
 import 'package:animego/ui/widget/TorrentSheet.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Shared grid sizing so the schedule and browse/search grids line up.
 class AnimeGridDelegate {

@@ -3,7 +3,7 @@ import 'package:animego/core/model/AnimeDetailedInfo.dart';
 import 'package:animego/core/model/AnimeGenre.dart';
 import 'package:animego/ui/widget/FocusOutline.dart';
 import 'package:animego/ui/widget/detail/AnimeGenreChips.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The top part of the anime detail page: one cover, title, released and
 /// episode info, genres and the main watch action.

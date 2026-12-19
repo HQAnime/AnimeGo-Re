@@ -125,7 +125,7 @@ class SourceManager {
         final results = await source.search(name);
         if (results.isEmpty) continue;
         final detail = await source.detail(results.first);
-        if (detail != null) return _enrich(detail);
+        if (detail != null) return await _enrich(detail);
       } catch (e) {
         // Try the next source.
       }

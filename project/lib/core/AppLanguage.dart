@@ -1,5 +1,5 @@
 import 'package:animego/core/AppLocalizations.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// App language chosen in settings. [system] follows the device language.
 enum AppLanguage {

@@ -1,7 +1,7 @@
 import 'package:animego/core/AppLocalizations.dart';
 import 'package:animego/core/model/AnimeInfo.dart';
 import 'package:animego/ui/widget/AnimeCard.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Renders [child] inside a cell of the given size and reports any overflow.

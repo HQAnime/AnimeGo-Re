@@ -11,7 +11,7 @@ import 'package:animego/ui/widget/AnimeCard.dart';
 import 'package:animego/ui/widget/AnimeGrid.dart';
 import 'package:animego/ui/widget/FocusOutline.dart';
 import 'package:animego/ui/widget/SourcePickerButton.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Weekly airing schedule, Monday through Sunday, opening on today.
 ///

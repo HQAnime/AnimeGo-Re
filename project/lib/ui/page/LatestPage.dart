@@ -4,7 +4,7 @@ import 'package:animego/core/source/SourceManager.dart';
 import 'package:animego/ui/page/WebSourcePage.dart';
 import 'package:animego/ui/widget/AnimeGrid.dart';
 import 'package:animego/ui/widget/SourcePickerButton.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Newest episodes/updates from the active source.
 ///

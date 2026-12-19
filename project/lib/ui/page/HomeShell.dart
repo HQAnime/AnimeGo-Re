@@ -5,7 +5,7 @@ import 'package:animego/ui/page/LatestPage.dart';
 import 'package:animego/ui/page/ListPage.dart';
 import 'package:animego/ui/page/MorePage.dart';
 import 'package:animego/ui/page/SchedulePage.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// A single destination in the adaptive navigation.
 class _TabSpec {

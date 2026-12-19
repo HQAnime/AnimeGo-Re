@@ -1,5 +1,5 @@
 import 'package:animego/ui/widget/FocusOutline.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// The row of episode ranges shown above the episode list. The currently
 /// selected range is underlined.
