@@ -2,6 +2,7 @@ import 'package:animego/core/AppLocalizations.dart';
 import 'package:animego/core/Global.dart';
 import 'package:animego/core/source/SourceManager.dart';
 import 'package:animego/ui/page/HomeShell.dart';
+import 'package:animego/ui/shell/WindowsShell.dart';
 import 'package:animego/ui/widget/AppInputHandler.dart';
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:material_ui/material_ui.dart';
@@ -19,7 +20,8 @@ void main() async {
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
 
   await SourceManager().init();
-  runApp(const MyApp());
+  // Windows gets the Fluent shell, everything else keeps the Material one.
+  runApp(isWindowsClient ? const WindowsShell() : const MyApp());
 }
 
 // This widget is the root of the application.
