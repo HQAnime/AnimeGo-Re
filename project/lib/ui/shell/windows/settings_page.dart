@@ -1,19 +1,18 @@
+import 'package:animego/core/AppLanguage.dart';
 import 'package:animego/core/AppLocalizations.dart';
 import 'package:animego/core/Global.dart';
 import 'package:animego/core/http/CloudflareManager.dart';
 import 'package:animego/core/source/SourceManager.dart';
 import 'package:animego/ui/shell/ShellComponents.dart';
 import 'package:fluent_ui/fluent_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart' show LicensePage;
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher_string.dart';
 
 /// Settings page for the Windows shell.
 ///
-/// Same options as the Material settings, rendered with Fluent controls. The
-/// interactive rows (hide dub, player choice, text size, dark mode, language)
-/// land in a later step; this one carries the plain tiles plus the domain
-/// edit dialog.
+/// Same options as the Material settings, rendered with Fluent controls.
 class WindowsSettingsPage extends StatefulWidget {
   const WindowsSettingsPage({super.key});
 
@@ -23,6 +22,13 @@ class WindowsSettingsPage extends StatefulWidget {
 
 class _WindowsSettingsPageState extends State<WindowsSettingsPage> {
   final global = Global();
+  bool? hideDUB;
+
+  @override
+  void initState() {
+    super.initState();
+    hideDUB = global.hideDUB;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -54,6 +60,59 @@ class _WindowsSettingsPageState extends State<WindowsSettingsPage> {
               subtitle: l10n.verifySiteAccessSubtitle,
               onTap: verifyAccess,
             ),
+          ListTile(
+            title: Text(l10n.hideDub),
+            subtitle: Text(l10n.hideDubSubtitle),
+            trailing: Checkbox(
+              checked: hideDUB,
+              onChanged: updateHideDUB,
+            ),
+          ),
+          ListTile(
+            title: Text(l10n.askPlayerChoice),
+            subtitle: Text(l10n.askPlayerChoiceSubtitle),
+            trailing: ToggleSwitch(
+              checked: global.askPlayerChoice,
+              onChanged: (value) {
+                global.askPlayerChoice = value;
+                setState(() {});
+              },
+            ),
+          ),
+          ListTile(
+            title: Text(l10n.textSize),
+            subtitle: const _FontScaleSlider(),
+          ),
+          ListTile(
+            title: Text(l10n.forceDarkMode),
+            subtitle: Text(l10n.forceDarkModeSubtitle),
+            trailing: ToggleSwitch(
+              checked: global.forceDark ?? false,
+              onChanged: (value) {
+                // Turning it off goes back to following the system.
+                global.forceDark = value ? true : null;
+                setState(() {});
+              },
+            ),
+          ),
+          ListTile(
+            title: Text(l10n.language),
+            subtitle: Text(l10n.languageName(global.language)),
+            trailing: DropDownButton(
+              title: Text(l10n.languageName(global.language)),
+              items: [
+                for (final language in AppLanguage.values)
+                  MenuFlyoutItem(
+                    text: Text(l10n.languageName(language)),
+                    selected: language == global.language,
+                    onPressed: () {
+                      global.language = language;
+                      setState(() {});
+                    },
+                  ),
+              ],
+            ),
+          ),
           const Divider(),
           _SettingsTile(
             title: l10n.feedback,
@@ -137,6 +196,15 @@ class _WindowsSettingsPageState extends State<WindowsSettingsPage> {
     );
   }
 
+  /// Hides dub. The value may be null, so the checkbox keeps its third state.
+  Future<void> updateHideDUB(bool? value) async {
+    if (value == hideDUB) return;
+    global.hideDUB = value;
+    setState(() {
+      hideDUB = value;
+    });
+  }
+
   void showLicenses(BuildContext context) {
     Navigator.of(context).push(
       FluentPageRoute<void>(
@@ -147,6 +215,67 @@ class _WindowsSettingsPageState extends State<WindowsSettingsPage> {
         ),
       ),
     );
+  }
+}
+
+/// The text size slider.
+///
+/// It listens to [Global.fontScaleNotifier] rather than holding its own value,
+/// because the app root reads the same notifier to rebuild every page behind it.
+class _FontScaleSlider extends StatelessWidget {
+  const _FontScaleSlider();
+
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<double>(
+      valueListenable: Global.fontScaleNotifier,
+      builder: (context, scale, _) => Row(
+        children: [
+          const Text('A', style: TextStyle(fontSize: 12)),
+          Expanded(
+            // Directional mode leaves arrow up/down unhandled by the slider so
+            // focus can move on to the switches above and below it. Left and
+            // right still change the text size.
+            child: MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                navigationMode: NavigationMode.directional,
+              ),
+              child: Focus(
+                canRequestFocus: false,
+                skipTraversal: true,
+                onKeyEvent: _onKeyEvent,
+                child: Slider(
+                  value: scale.clamp(
+                    Global.minFontScale,
+                    Global.maxFontScale,
+                  ),
+                  min: Global.minFontScale,
+                  max: Global.maxFontScale,
+                  divisions: 17,
+                  label: '${(scale * 100).round()}%',
+                  onChanged: (value) => Global().fontScale = value,
+                ),
+              ),
+            ),
+          ),
+          const Text('A', style: TextStyle(fontSize: 20)),
+        ],
+      ),
+    );
+  }
+
+  KeyEventResult _onKeyEvent(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+      return KeyEventResult.ignored;
+    }
+    final key = event.logicalKey;
+    if (key != LogicalKeyboardKey.keyA && key != LogicalKeyboardKey.keyD) {
+      return KeyEventResult.ignored;
+    }
+    final delta = key == LogicalKeyboardKey.keyD ? 0.1 : -0.1;
+    final next = ((Global().fontScale + delta) * 10).round() / 10;
+    Global().fontScale = next;
+    return KeyEventResult.handled;
   }
 }
 

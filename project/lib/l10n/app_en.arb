@@ -138,7 +138,7 @@
   "hideDub": "Hide Dub",
   "hideDubSubtitle": "Hide all dub anime if you prefer sub",
   "askPlayerChoice": "Ask which player to use",
-  "askPlayerChoiceSubtitle": "Show built-in vs other apps prompt on Android",
+  "askPlayerChoiceSubtitle": "Show built-in vs other apps prompt",
   "textSize": "Text size",
   "forceDarkMode": "Force dark mode",
   "forceDarkModeSubtitle": "Stay dark even when the system is light",
