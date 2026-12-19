@@ -29,7 +29,7 @@ class AnimeCard extends StatelessWidget {
           // Column ignores remaining space and overflows.
           Expanded(
             child: info.coverImage != null
-                ? Ink(
+                ? DecoratedBox(
                     decoration: BoxDecoration(
                       image: DecorationImage(
                         image: NetworkImage(info.coverImage!),
@@ -37,6 +37,10 @@ class AnimeCard extends StatelessWidget {
                       ),
                       borderRadius: BorderRadius.circular(12),
                     ),
+                    // Ink used to expand itself with a ConstrainedBox when
+                    // it had no child; a bare DecoratedBox does not, so the
+                    // fill has to come from an expanding child.
+                    child: const SizedBox.expand(),
                   )
                 : Container(
                     decoration: BoxDecoration(
