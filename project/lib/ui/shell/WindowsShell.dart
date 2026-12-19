@@ -1,5 +1,6 @@
 import 'package:animego/core/AppLocalizations.dart';
 import 'package:animego/core/Global.dart';
+import 'package:animego/core/InputIntents.dart';
 import 'package:animego/ui/widget/AppInputHandler.dart';
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter/foundation.dart' show kIsWeb, TargetPlatform, defaultTargetPlatform;
@@ -109,22 +110,87 @@ class _WindowsRoot extends StatelessWidget {
       future: Global().init(),
       builder: (BuildContext context, AsyncSnapshot snapshot) {
         if (snapshot.hasData) {
-          final home = AppLocalizations.of(context).home;
-          return NavigationView(
-            pane: NavigationPane(
-              selected: 0,
-              items: [
-                PaneItem(
-                  icon: Icon(WindowsIcons.home),
-                  title: Text(home),
-                  body: _PlaceholderPage(home),
-                ),
-              ],
-            ),
-          );
+          return const _WindowsHome();
         }
         return const Center(child: ProgressRing());
       },
+    );
+  }
+}
+
+/// The five destinations, same order as the Material home shell.
+///
+/// The pane display mode is left to [PaneDisplayMode.auto] so the navigation
+/// collapses from open to compact to overlay as the window is resized.
+class _WindowsHome extends StatefulWidget {
+  const _WindowsHome();
+
+  @override
+  State<_WindowsHome> createState() => _WindowsHomeState();
+}
+
+class _WindowsHomeState extends State<_WindowsHome> {
+  static const _tabCount = 5;
+
+  int _index = 0;
+
+  List<PaneItem> _items(AppLocalizations l10n) => [
+        PaneItem(
+          icon: const Icon(WindowsIcons.video),
+          title: Text(l10n.latest),
+          body: _PlaceholderPage(l10n.latest),
+        ),
+        PaneItem(
+          icon: const Icon(WindowsIcons.calendar),
+          title: Text(l10n.schedule),
+          body: _PlaceholderPage(l10n.schedule),
+        ),
+        PaneItem(
+          icon: const Icon(WindowsIcons.search),
+          title: Text(l10n.search),
+          body: _PlaceholderPage(l10n.search),
+        ),
+        PaneItem(
+          icon: const Icon(WindowsIcons.history),
+          title: Text(l10n.history),
+          body: _PlaceholderPage(l10n.history),
+        ),
+        PaneItem(
+          icon: const Icon(WindowsIcons.more),
+          title: Text(l10n.more),
+          body: _PlaceholderPage(l10n.more),
+        ),
+      ];
+
+  void _select(int index) {
+    if (index == _index) return;
+    setState(() => _index = index);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return PopScope(
+      canPop: _index == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _index != 0) _select(0);
+      },
+      child: Actions(
+        actions: {
+          SwitchTabIntent: CallbackAction<SwitchTabIntent>(onInvoke: (intent) {
+            final next = (_index + intent.step) % _tabCount;
+            if (next != _index) _select(next);
+            return null;
+          }),
+        },
+        child: NavigationView(
+          pane: NavigationPane(
+            selected: _index,
+            onChanged: _select,
+            items: _items(l10n),
+          ),
+        ),
+      ),
     );
   }
 }
