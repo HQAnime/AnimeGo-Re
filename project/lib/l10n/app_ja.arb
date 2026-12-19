@@ -95,7 +95,7 @@
   "hideDub": "吹き替えを非表示",
   "hideDubSubtitle": "字幕版がよければ吹き替え版をすべて非表示",
   "askPlayerChoice": "使用するプレーヤーを確認",
-  "askPlayerChoiceSubtitle": "Android で内蔵プレーヤーと他のアプリの選択を表示",
+  "askPlayerChoiceSubtitle": "内蔵プレーヤーと他のアプリの選択を表示",
   "textSize": "文字サイズ",
   "forceDarkMode": "ダークモードを強制",
   "forceDarkModeSubtitle": "システムがライトでもダークのまま",

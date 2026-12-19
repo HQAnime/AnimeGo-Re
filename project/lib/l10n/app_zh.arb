@@ -95,7 +95,7 @@
   "hideDub": "隐藏配音版",
   "hideDubSubtitle": "如果你喜欢字幕版，隐藏所有配音动画",
   "askPlayerChoice": "询问使用哪个播放器",
-  "askPlayerChoiceSubtitle": "在 Android 上显示内置与其他应用的选择提示",
+  "askPlayerChoiceSubtitle": "显示内置与其他应用的选择提示",
   "textSize": "文字大小",
   "forceDarkMode": "强制深色模式",
   "forceDarkModeSubtitle": "即使系统为浅色也保持深色",
