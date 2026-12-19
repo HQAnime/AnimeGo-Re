@@ -1,9 +1,9 @@
 import 'package:animego/core/AppLocalizations.dart';
 import 'package:animego/core/Global.dart';
 import 'package:animego/core/InputIntents.dart';
+import 'package:animego/ui/shell/windows/latest_page.dart';
 import 'package:animego/ui/widget/AppInputHandler.dart';
 import 'package:fluent_ui/fluent_ui.dart';
-import 'package:flutter/foundation.dart' show kIsWeb, TargetPlatform, defaultTargetPlatform;
 
 /// Fluent has no dynamic palette, so the brand seed stays deep orange.
 final AccentColor _brandAccent = AccentColor.swatch(const <String, Color>{
@@ -15,10 +15,6 @@ final AccentColor _brandAccent = AccentColor.swatch(const <String, Color>{
   'lighter': Color(0xffff794e),
   'lightest': Color(0xffff8a64),
 });
-
-/// True when running as the native Windows client.
-bool get isWindowsClient =>
-    !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
 
 /// The Windows shell: Fluent app chrome around the shared app logic.
 class WindowsShell extends StatefulWidget {
@@ -144,7 +140,7 @@ class _WindowsHomeState extends State<WindowsHome> {
         PaneItem(
           icon: const Icon(WindowsIcons.video),
           title: Text(l10n.latest),
-          body: const _PlaceholderPage(),
+          body: const WindowsLatestPage(),
         ),
         PaneItem(
           icon: const Icon(WindowsIcons.calendar),

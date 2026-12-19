@@ -1,8 +1,9 @@
 import 'package:animego/core/AppLocalizations.dart';
 import 'package:animego/core/Global.dart';
+import 'package:animego/core/Util.dart';
 import 'package:animego/core/source/SourceManager.dart';
 import 'package:animego/ui/page/HomeShell.dart';
-import 'package:animego/ui/shell/WindowsShell.dart';
+import 'package:animego/ui/shell/windows/shell.dart';
 import 'package:animego/ui/widget/AppInputHandler.dart';
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:material_ui/material_ui.dart';

@@ -1,6 +1,8 @@
 import 'package:animego/core/AppLocalizations.dart';
 import 'package:animego/core/source/SourceManager.dart';
-import 'package:animego/ui/shell/WindowsShell.dart';
+import 'package:animego/ui/shell/ShellComponents.dart';
+import 'package:animego/ui/shell/windows/FluentComponents.dart';
+import 'package:animego/ui/shell/windows/shell.dart';
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -26,10 +28,15 @@ Future<void> _pumpShell(
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    FluentApp(
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: const WindowsHome(),
+    // The test platform isn't Windows, so the shell gets its Fluent
+    // components the way a shell override would provide them.
+    ShellComponentsProvider(
+      components: fluentShellComponents,
+      child: FluentApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const WindowsHome(),
+      ),
     ),
   );
   await tester.pumpAndSettle();
@@ -43,10 +50,18 @@ void main() {
 
       // Windows 11 Settings style: the full pane fits, so no hamburger.
       expect(find.byType(PaneToggleButton), findsNothing);
-      for (final label
-          in ['Latest', 'Schedule', 'Search', 'History', 'More']) {
+      for (final label in ['Schedule', 'Search', 'History', 'More']) {
         expect(find.text(label), findsOneWidget);
       }
+      // The open Latest page repeats its label in the page header, so the
+      // pane's copy is the other one. Both live inside the NavigationView.
+      expect(
+        find.descendant(
+          of: find.byType(NavigationView),
+          matching: find.text('Latest'),
+        ),
+        findsNWidgets(2),
+      );
     });
 
     testWidgets('picking a destination from the open pane keeps it open',
