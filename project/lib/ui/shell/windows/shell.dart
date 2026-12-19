@@ -2,6 +2,7 @@ import 'package:animego/core/AppLocalizations.dart';
 import 'package:animego/core/Global.dart';
 import 'package:animego/core/InputIntents.dart';
 import 'package:animego/ui/shell/windows/latest_page.dart';
+import 'package:animego/ui/shell/windows/settings_page.dart';
 import 'package:animego/ui/widget/AppInputHandler.dart';
 import 'package:fluent_ui/fluent_ui.dart';
 
@@ -160,7 +161,7 @@ class _WindowsHomeState extends State<WindowsHome> {
         PaneItem(
           icon: const Icon(WindowsIcons.more),
           title: Text(l10n.more),
-          body: const _PlaceholderPage(),
+          body: const _MorePage(),
         ),
       ];
 
@@ -215,6 +216,33 @@ class _PaneToggleButton extends StatelessWidget {
       return const SizedBox.shrink();
     }
     return const PaneToggleButton();
+  }
+}
+
+/// The More destination. For now it is just the way into settings; favourites
+/// and torrents arrive with their own ports.
+class _MorePage extends StatelessWidget {
+  const _MorePage();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return ScaffoldPage(
+      header: PageHeader(title: Text(l10n.more)),
+      content: ListView(
+        children: [
+          ListTile(
+            title: Text(l10n.settings),
+            subtitle: Text(l10n.settingsSubtitle),
+            onPressed: () => Navigator.of(context).push(
+              FluentPageRoute<void>(
+                builder: (_) => const WindowsSettingsPage(),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 
