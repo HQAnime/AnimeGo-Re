@@ -8,9 +8,9 @@ import 'package:animego/core/source/AnimeSource.dart';
 import 'package:animego/core/source/SourceManager.dart';
 import 'package:animego/ui/page/AnimeDetailPage.dart';
 import 'package:animego/ui/page/EpisodePage.dart';
+import 'package:animego/ui/shell/ShellComponents.dart';
 import 'package:animego/ui/widget/AnimeCard.dart';
 import 'package:animego/ui/widget/FocusOutline.dart';
-import 'package:animego/ui/widget/LoadingSwitcher.dart';
 import 'package:animego/ui/widget/TorrentSheet.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -42,6 +42,10 @@ class AnimeGridDelegate {
 }
 
 /// AnimeGrid class
+///
+/// The layout stays neutral: anything that looks or behaves differently
+/// per shell comes from [shellComponentsOf], so the Material and Fluent
+/// shells share one grid without dragging their widgets along.
 class AnimeGrid extends StatefulWidget {
   const AnimeGrid({
     Key? key,
@@ -136,7 +140,7 @@ class _AnimeGridState extends State<AnimeGrid> {
   /// Run the native Cloudflare check, then reload this page.
   Future<void> _verifyAccess() async {
     final source = SourceManager().active;
-    final dark = Theme.of(context).brightness == Brightness.dark;
+    final dark = MediaQuery.of(context).platformBrightness == Brightness.dark;
     final ok = await CloudflareManager().verify(
       source.id,
       source.baseUrl,
@@ -144,10 +148,10 @@ class _AnimeGridState extends State<AnimeGrid> {
     );
     if (!mounted) return;
     final l10n = AppLocalizations.of(context);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(ok ? l10n.accessVerified : l10n.verificationFailed),
-      ),
+    final components = shellComponentsOf(context);
+    components.showMessage(
+      context,
+      ok ? l10n.accessVerified : l10n.verificationFailed,
     );
     if (ok) {
       setState(() {
@@ -158,6 +162,9 @@ class _AnimeGridState extends State<AnimeGrid> {
   }
 
   /// Torrent results read much better as rows than as poster cards.
+  ///
+  /// Still Material rows: the torrent page only exists in the Material
+  /// shell for now, so this list never renders under Fluent.
   Widget _buildTorrentList() {
     return ListView.separated(
       controller: this.controller,
@@ -201,107 +208,89 @@ class _AnimeGridState extends State<AnimeGrid> {
 
   @override
   Widget build(BuildContext context) {
-    return LoadingSwitcher(
-      loading: this.loading,
-      child: this.renderBody(),
-    );
-  }
+    final components = shellComponentsOf(context);
+    final l10n = AppLocalizations.of(context);
 
-  Widget renderBody() {
     if (loading) {
-      // While loading, show a loading indicator and a normal app bar
-      return Center(
-        child: CircularProgressIndicator(),
-      );
-    } else {
-      // After parsing is done, show the anime grid
-      return SafeArea(
-        child: Stack(
-          children: <Widget>[
-            RefreshIndicator(
-              onRefresh: () async {
-                this.loadData(refresh: true);
-              },
-              child: Scrollbar(
-                controller: this.controller,
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final length = this.list.length;
-                    final isTorrent = _isTorrent;
+      return components.loading(context);
+    }
 
-                    return length > 0
-                        ? (isTorrent
-                            ? _buildTorrentList()
-                            : GridView.builder(
-                                controller: this.controller,
-                                gridDelegate: AnimeGridDelegate.of(
-                                  context,
-                                  constraints.maxWidth,
-                                ),
-                                itemBuilder: (BuildContext context, int index) {
-                                  final info = this.list[index];
-                                  return Padding(
-                                    padding: const EdgeInsets.all(6.0),
-                                    child: FocusOutline(
-                                      child: InkWell(
-                                        borderRadius: BorderRadius.circular(12),
-                                        autofocus: index == 0,
-                                        // Focusable so a remote or keyboard can
-                                        // walk the grid and highlight each card.
-                                        onTap: () => _open(info),
-                                        child: AnimeCard(info: info),
-                                      ),
-                                    ),
-                                  );
-                                },
-                                itemCount: length,
-                              ))
-                        : Center(
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text(
-                                  AppLocalizations.of(context).nothingFound,
-                                  textAlign: TextAlign.center,
-                                ),
-                                if (SourceManager().active.requiresCloudflare &&
-                                    CloudflareManager().isSupported)
-                                  Padding(
-                                    padding: const EdgeInsets.only(top: 8),
-                                    child: FilledButton.icon(
-                                      icon: const Icon(Icons.verified_user),
-                                      label: Text(
-                                        AppLocalizations.of(context)
-                                            .verifySiteAccess,
-                                      ),
-                                      onPressed: _verifyAccess,
+    return SafeArea(
+      child: Stack(
+        children: <Widget>[
+          components.pullToRefresh(
+            context,
+            onRefresh: () async => loadData(refresh: true),
+            child: Scrollbar(
+              controller: this.controller,
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final length = this.list.length;
+
+                  return length > 0
+                      ? (_isTorrent
+                          ? _buildTorrentList()
+                          : GridView.builder(
+                              controller: this.controller,
+                              gridDelegate: AnimeGridDelegate.of(
+                                context,
+                                constraints.maxWidth,
+                              ),
+                              itemBuilder: (BuildContext context, int index) {
+                                final info = this.list[index];
+                                return Padding(
+                                  padding: const EdgeInsets.all(6.0),
+                                  child: FocusOutline(
+                                    child: components.cardTap(
+                                      context,
+                                      onTap: () => _open(info),
+                                      autofocus: index == 0,
+                                      child: AnimeCard(info: info),
                                     ),
                                   ),
-                                IconButton(
-                                  onPressed: () {
-                                    setState(() {
-                                      loading = true;
-                                    });
-                                    loadData(refresh: true);
-                                  },
-                                  icon: Icon(Icons.refresh),
+                                );
+                              },
+                              itemCount: length,
+                            ))
+                      : Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                l10n.nothingFound,
+                                textAlign: TextAlign.center,
+                              ),
+                              if (SourceManager().active.requiresCloudflare &&
+                                  CloudflareManager().isSupported)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 8),
+                                  child: components.primaryButton(
+                                    context,
+                                    icon: Icons.verified_user,
+                                    label: l10n.verifySiteAccess,
+                                    onPressed: _verifyAccess,
+                                  ),
                                 ),
-                              ],
-                            ),
-                          );
-                  },
-                ),
+                              components.iconButton(
+                                context,
+                                icon: Icons.refresh,
+                                onPressed: () {
+                                  setState(() {
+                                    loading = true;
+                                  });
+                                  loadData(refresh: true);
+                                },
+                              ),
+                            ],
+                          ),
+                        );
+                },
               ),
             ),
-            showIndicator
-                ? Align(
-                    alignment: Alignment.bottomCenter,
-                    child: LinearProgressIndicator(),
-                  )
-                : Container(),
-          ],
-        ),
-      );
-    }
+          ),
+          if (showIndicator) components.bottomProgress(context),
+        ],
+      ),
+    );
   }
 }

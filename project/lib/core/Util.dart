@@ -4,6 +4,10 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// True when running as the native Windows client.
+bool get isWindowsClient =>
+    !kIsWeb && defaultTargetPlatform == TargetPlatform.windows;
+
 class Util {
   final BuildContext context;
   Util(this.context);
