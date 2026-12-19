@@ -4,4 +4,5 @@
 **/app/release/
 .vscode/settings.json
 **/build
+**/ios/Flutter/ephemeral/
 docs/
