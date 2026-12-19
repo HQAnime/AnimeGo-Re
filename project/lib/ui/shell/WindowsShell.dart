@@ -110,7 +110,7 @@ class _WindowsRoot extends StatelessWidget {
       future: Global().init(),
       builder: (BuildContext context, AsyncSnapshot snapshot) {
         if (snapshot.hasData) {
-          return const _WindowsHome();
+          return const WindowsHome();
         }
         return const Center(child: ProgressRing());
       },
@@ -122,49 +122,57 @@ class _WindowsRoot extends StatelessWidget {
 ///
 /// The pane display mode is left to [PaneDisplayMode.auto] so the navigation
 /// collapses from open to compact to overlay as the window is resized.
-class _WindowsHome extends StatefulWidget {
-  const _WindowsHome();
+/// Mode thresholds and behaviour:
+/// https://learn.microsoft.com/en-us/windows/apps/develop/ui/controls/navigationview
+class WindowsHome extends StatefulWidget {
+  const WindowsHome({super.key});
 
   @override
-  State<_WindowsHome> createState() => _WindowsHomeState();
+  State<WindowsHome> createState() => _WindowsHomeState();
 }
 
-class _WindowsHomeState extends State<_WindowsHome> {
+class _WindowsHomeState extends State<WindowsHome> {
   static const _tabCount = 5;
 
   int _index = 0;
+
+  // The view state is public, which gives us closePane() for the overlays:
+  // https://github.com/bdlukaa/fluent_ui/blob/master/lib/src/controls/navigation/navigation_view/view.dart
+  final _navKey = GlobalKey<NavigationViewState>();
 
   List<PaneItem> _items(AppLocalizations l10n) => [
         PaneItem(
           icon: const Icon(WindowsIcons.video),
           title: Text(l10n.latest),
-          body: _PlaceholderPage(l10n.latest),
+          body: const _PlaceholderPage(),
         ),
         PaneItem(
           icon: const Icon(WindowsIcons.calendar),
           title: Text(l10n.schedule),
-          body: _PlaceholderPage(l10n.schedule),
+          body: const _PlaceholderPage(),
         ),
         PaneItem(
           icon: const Icon(WindowsIcons.search),
           title: Text(l10n.search),
-          body: _PlaceholderPage(l10n.search),
+          body: const _PlaceholderPage(),
         ),
         PaneItem(
           icon: const Icon(WindowsIcons.history),
           title: Text(l10n.history),
-          body: _PlaceholderPage(l10n.history),
+          body: const _PlaceholderPage(),
         ),
         PaneItem(
           icon: const Icon(WindowsIcons.more),
           title: Text(l10n.more),
-          body: _PlaceholderPage(l10n.more),
+          body: const _PlaceholderPage(),
         ),
       ];
 
   void _select(int index) {
-    if (index == _index) return;
-    setState(() => _index = index);
+    if (index != _index) setState(() => _index = index);
+    // fluent_ui never closes the overlay after a pick: its onItemSelected
+    // callback is dead code in _OpenNavigationPane, so do it here.
+    _navKey.currentState?.closePane();
   }
 
   @override
@@ -184,10 +192,12 @@ class _WindowsHomeState extends State<_WindowsHome> {
           }),
         },
         child: NavigationView(
+          key: _navKey,
           pane: NavigationPane(
             selected: _index,
             onChanged: _select,
             items: _items(l10n),
+            toggleButton: const _PaneToggleButton(),
           ),
         ),
       ),
@@ -195,17 +205,35 @@ class _WindowsHomeState extends State<_WindowsHome> {
   }
 }
 
-/// Stand-in until the real pages are ported to Fluent.
-class _PlaceholderPage extends StatelessWidget {
-  const _PlaceholderPage(this.title);
-
-  final String title;
+/// Windows 11 Settings keeps no hamburger while the full pane fits, it goes
+/// to one only when the window is too narrow for the labels:
+/// https://learn.microsoft.com/en-us/windows/apps/develop/ui/controls/navigationview
+/// fluent_ui would draw a dead toggle in expanded mode, so hide it there.
+class _PaneToggleButton extends StatelessWidget {
+  const _PaneToggleButton();
 
   @override
   Widget build(BuildContext context) {
-    return ScaffoldPage(
-      header: PageHeader(title: Text(title)),
-      content: const Center(child: Text('Fluent shell is wired up.')),
+    final view = NavigationView.of(context);
+    if (view.displayMode == PaneDisplayMode.expanded) {
+      return const SizedBox.shrink();
+    }
+    return const PaneToggleButton();
+  }
+}
+
+/// Stand-in until the real pages are ported to Fluent.
+///
+/// The header stays fixed on purpose: pane labels are the way to tell the
+/// destinations apart, a per tab title would only repeat them.
+class _PlaceholderPage extends StatelessWidget {
+  const _PlaceholderPage();
+
+  @override
+  Widget build(BuildContext context) {
+    return const ScaffoldPage(
+      header: PageHeader(title: Text('Fluent shell')),
+      content: Center(child: Text('Fluent shell is wired up.')),
     );
   }
 }
